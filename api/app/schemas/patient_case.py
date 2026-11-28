@@ -78,10 +78,14 @@ class SpokenLanguage(BaseModel):
     proficiency: Proficiency
 
 
+FOLDER_DESCRIPTION = "Custom folder in the patient file; empty = the standard folder for its kind"
+
+
 class ChartEntry(BaseModel):
     kind: ChartKind
     title: str = Field(..., max_length=150)
     content: str = Field(..., max_length=4000)
+    folder: str | None = Field(None, max_length=60, description=FOLDER_DESCRIPTION)
 
 
 class CaseFact(BaseModel):
@@ -145,6 +149,7 @@ class CaseRecord(BaseModel):
     kind: ChartKind
     title: str = Field(..., max_length=150)
     content: str = Field(..., max_length=4000)
+    folder: str | None = Field(None, max_length=60, description=FOLDER_DESCRIPTION)
     scan: str | None = Field(
         None, pattern=r"^[a-z0-9-]{1,80}\.(png|jpg|webp)$", description="Seed only: file in seed/media/<case id>/"
     )
@@ -235,6 +240,7 @@ class RecordOut(BaseModel):
     kind: ChartKind
     title: str
     content: str
+    folder: str | None = None
     scan_url: str | None = Field(None, description="Read link to the scanned document, if there is one")
 
 

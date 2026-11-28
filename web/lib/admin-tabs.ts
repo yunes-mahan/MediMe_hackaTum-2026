@@ -6,6 +6,7 @@ const VIDEOS: Permission[] = ["videos.add", "videos.remove"];
 // Each tab is shown to whoever has one of its permissions.
 export const ADMIN_TABS: { href: string; label: string; needs: Permission[] }[] = [
   { href: "/admin/cases", label: "Patients", needs: ["knowledge.edit"] },
+  { href: "/admin/graph", label: "Graph", needs: ["knowledge.edit"] },
   { href: "/admin/videos", label: "Videos", needs: VIDEOS },
   { href: "/admin/users", label: "Accounts", needs: ["accounts.manage"] },
   { href: "/admin/activity", label: "Activity", needs: ["accounts.manage"] },

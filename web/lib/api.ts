@@ -43,6 +43,8 @@ export type ChartItem = {
   kind: "note" | "history" | "medication" | "lab" | "ecg" | "imaging" | "letter" | "vitals";
   title: string;
   content: string;
+  /** Custom folder in the patient file; null = the standard folder for its kind. */
+  folder?: string | null;
 };
 
 /** What the student sees before the call. */
@@ -60,6 +62,7 @@ export type CaseRecord = {
   kind: ChartItem["kind"];
   title: string;
   content: string;
+  folder?: string | null;
   /** Read link to the scanned document, if there is one. */
   scan_url: string | null;
 };
@@ -106,6 +109,34 @@ export type PatientSessionInfo = {
   transcript: TranscriptLinePayload[];
   case: CaseChart;
 };
+
+export type SkillArea = {
+  key: string;
+  label: string;
+  score: number;
+  items: number;
+  advice: string;
+  /** Weak areas: a patient that practises it. */
+  practise: { case_id: string; title: string } | null;
+};
+
+/** Progress over time, computed from stored feedback. */
+export type Insights = {
+  calls_graded: number;
+  average_score: number | null;
+  best_score: number | null;
+  key_facts_average: number | null;
+  trend: { session_id: string; case_id: string; case_title: string; started_at: string; score: number }[];
+  areas: SkillArea[];
+  strengths: SkillArea[];
+  weaknesses: SkillArea[];
+  practice_count: number;
+  practice_average: number | null;
+  practice_trend: { created_at: string; rating: number }[];
+};
+
+/** The student's notes for a call: free text and a checklist of things not to forget. */
+export type CallNotes = { text: string; items: { text: string; done: boolean }[] };
 
 /** A practice answer with its feedback, kept in the history. */
 export type PracticeAttempt = {
@@ -239,10 +270,10 @@ export type CaseSeed = {
   student_task: string;
   hint: string | null;
   visit: VisitInfo;
-  records: { id: string; when: string; kind: ChartItem["kind"]; title: string; content: string }[];
+  records: { id: string; when: string; kind: ChartItem["kind"]; title: string; content: string; folder?: string | null }[];
   patient: PatientPersona;
   languages: SpokenLanguage[];
-  chart: { kind: ChartItem["kind"]; title: string; content: string }[];
+  chart: { kind: ChartItem["kind"]; title: string; content: string; folder?: string | null }[];
   facts: { category: string; text: string; disclosure: Disclosure }[];
   solution: {
     diagnosis: string;
@@ -523,6 +554,9 @@ export type NewVideo = {
   consent: true;
 };
 
+export type GraphNodeOut = { id: string; kind: string; label: string; detail: string | null; case_id: string | null };
+export type CaseGraphOut = { nodes: GraphNodeOut[]; edges: { source: string; target: string; label: string }[] };
+
 export type AiKeyStatus = {
   /** manage = set in the app; env = api/.env; null = no key. */
   source: "manage" | "env" | null;
@@ -558,6 +592,10 @@ export const api = {
       body: JSON.stringify({ case_id, language }),
     }),
   patientSession: (id: string) => request<PatientSessionInfo>(`/patient-sessions/${encodeURIComponent(id)}`),
+  callNotes: (id: string) => request<CallNotes & { from_previous: boolean }>(`/patient-sessions/${encodeURIComponent(id)}/notes`),
+  saveCallNotes: (id: string, notes: CallNotes) =>
+    request<CallNotes>(`/patient-sessions/${encodeURIComponent(id)}/notes`, { method: "PUT", body: JSON.stringify(notes) }),
+  insights: () => request<Insights>("/patient-sessions/insights"),
   deletePatientSession: (id: string) => change(`/patient-sessions/${encodeURIComponent(id)}`, "DELETE"),
   practiceAttempts: () => request<PracticeAttempt[]>("/practice-attempts"),
   deletePracticeAttempt: (id: string) => change(`/practice-attempts/${encodeURIComponent(id)}`, "DELETE"),
@@ -656,6 +694,8 @@ export const api = {
   logout: () => change("/auth/logout", "POST"),
   changePassword: (current_password: string, new_password: string) =>
     change("/me/password", "POST", { current_password, new_password }),
+  caseGraph: (caseId?: string) =>
+    request<CaseGraphOut>(`/admin/cases/graph${caseId ? `?case_id=${encodeURIComponent(caseId)}` : ""}`),
   aiKeyStatus: () => request<AiKeyStatus>("/admin/ai-key"),
   setAiKey: (api_key: string) => request<AiKeyStatus>("/admin/ai-key", { method: "PUT", body: JSON.stringify({ api_key }) }),
   testAiKey: () => request<{ ok: boolean; message: string }>("/admin/ai-key/test", { method: "POST" }),

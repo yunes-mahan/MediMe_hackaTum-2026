@@ -1,0 +1,4 @@
+- [x] 1.1 Skill areas and insights route; tests
+- [x] 1.2 Progress page and home summary
+- [x] 1.3 Live with real grading (scores 9 and 73)
+- [ ] 1.4 User tests

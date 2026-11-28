@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 // Patients first: that is where practice, calls and progress live.
 const NAV = [
   { href: "/cases", label: "Patients" },
+  { href: "/progress", label: "Progress" },
   { href: "/history", label: "History" },
   { href: "/tips", label: "Tips" },
 ];
@@ -21,7 +22,7 @@ export function MainNav() {
   const items = !me.data
     ? []
     : me.data.role !== "student"
-      ? [...NAV.slice(0, 2), { href: "/reviews", label: "Reviews" }, ...NAV.slice(2)]
+      ? [...NAV.slice(0, 3), { href: "/reviews", label: "Reviews" }, ...NAV.slice(3)]
       : NAV;
   return (
     <nav aria-label="Main" className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto text-sm">

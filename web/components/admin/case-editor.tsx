@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { LANGUAGE_NAMES } from "@/lib/cases";
 import { KIND } from "@/components/cases/patient-file";
+import { folderOf, STANDARD_FOLDERS } from "@/components/cases/file-explorer";
 import { Button } from "@/components/ui/button";
 import { errorText } from "@/components/auth/auth-form";
 
@@ -72,7 +73,7 @@ export function CaseEditor({ c, onSaved }: { c: CaseFull; onSaved: (c: CaseFull)
         items={s.chart}
         empty={{ kind: "note" as ChartItem["kind"], title: "", content: "" }}
         save={(chart) => save({ chart })}
-        summary={(d) => `${KIND[d.kind].label}: ${d.title}`}
+        summary={(d) => `${folderOf(d)} · ${KIND[d.kind].label}: ${d.title}`}
         render={(d, set) => <DocFields d={d} set={set} />}
       />
       <RecordsEditor c={c} s={s} save={save} />
@@ -163,7 +164,7 @@ function LinesField({ label, value, onChange }: { label: string; value: string[]
   );
 }
 
-function DocFields<T extends { kind: ChartItem["kind"]; title: string; content: string }>({
+function DocFields<T extends { kind: ChartItem["kind"]; title: string; content: string; folder?: string | null }>({
   d,
   set,
 }: {
@@ -180,6 +181,21 @@ function DocFields<T extends { kind: ChartItem["kind"]; title: string; content: 
         ))}
       </select>
       <input value={d.title} onChange={(e) => set({ ...d, title: e.target.value })} maxLength={150} placeholder="Title" className={input} />
+      <span className="self-center text-xs text-muted-foreground">Folder</span>
+      <input
+        value={d.folder ?? ""}
+        onChange={(e) => set({ ...d, folder: e.target.value.trim() ? e.target.value : null })}
+        maxLength={60}
+        list="patient-file-folders"
+        placeholder={`Standard: ${folderOf(d)}`}
+        className={input}
+        aria-label="Folder in the patient file"
+      />
+      <datalist id="patient-file-folders">
+        {STANDARD_FOLDERS.map((f) => (
+          <option key={f} value={f} />
+        ))}
+      </datalist>
       <textarea
         value={d.content}
         onChange={(e) => set({ ...d, content: e.target.value })}
@@ -597,7 +613,7 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
             records: records.map((r, i, all) => (r.id ? r : { ...r, id: slug(r.title, all.filter((_, j) => j !== i).map((x) => x.id)) })),
           })
         }
-        summary={(r) => `${r.when}: ${r.title}${scans.has(r.id) ? " (with scan)" : ""}`}
+        summary={(r) => `${folderOf(r)} · ${r.when}: ${r.title}${scans.has(r.id) ? " (with scan)" : ""}`}
         render={(r, set) => (
           <div className="space-y-2">
             <input value={r.when} onChange={(e) => set({ ...r, when: e.target.value })} maxLength={60} placeholder="When, e.g. 6 months ago" className={input} />

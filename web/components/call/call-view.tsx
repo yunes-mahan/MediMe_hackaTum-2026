@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, Captions, CaptionsOff, Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeftRight, Captions, CaptionsOff, FolderOpen, Mic, MicOff, PhoneOff, StickyNote, Video, VideoOff } from "lucide-react";
 import type { TranscriptLine } from "@/lib/transcript";
 import type { Finding } from "@/lib/api";
 import { FindingStage } from "@/components/call/finding-stage";
@@ -34,6 +34,9 @@ export function CallView({
   recordingAudio = false,
   finding = null,
   onCloseFinding,
+  renderDocuments,
+  renderNotes,
+  notesOpenAtStart = false,
 }: {
   info: CallInfo;
   status: string;
@@ -53,7 +56,14 @@ export function CallView({
   /** What the patient is showing (examination image or sound); it takes the stage. */
   finding?: Finding | null;
   onCloseFinding?: () => void;
+  /** The patient file (folder window), opened from the control bar over the stage. */
+  renderDocuments?: (close: () => void) => ReactNode;
+  /** The student's sticky note, shown on the left. */
+  renderNotes?: (close: () => void) => ReactNode;
+  notesOpenAtStart?: boolean;
 }) {
+  const [docsOpen, setDocsOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(notesOpenAtStart);
   const [captions, setCaptions] = useState(false);
   // Swap who is big: some people prefer watching themselves while answering.
   const [swapped, setSwapped] = useState(false);
@@ -176,6 +186,24 @@ export function CallView({
             )}
           </div>
         </div>
+        {docsOpen && renderDocuments && (
+          <div className="absolute inset-x-4 bottom-3 top-0 z-20 flex">
+            <PanelBoundary
+              name="patient file"
+              fallback={<div className="m-auto rounded-xl bg-slate-900 p-4 text-sm text-white/60">The patient file could not be shown.</div>}
+            >
+              {renderDocuments(() => setDocsOpen(false))}
+            </PanelBoundary>
+          </div>
+        )}
+        {notesOpen && renderNotes && (
+          // With the patient file open, the note moves right so the folders stay visible.
+          <div className={`absolute bottom-3 top-2 z-30 flex items-start ${docsOpen ? "right-6" : "left-6"}`}>
+            <PanelBoundary name="notes" fallback={null}>
+              {renderNotes(() => setNotesOpen(false))}
+            </PanelBoundary>
+          </div>
+        )}
         {captions && (
           <PanelBoundary
             name="captions"
@@ -203,6 +231,16 @@ export function CallView({
           onClick={onToggleCamera}
           icon={cameraOn ? <Video className="size-5" /> : <VideoOff className="size-5" />}
         />
+        {renderDocuments && (
+          <PanelButton label="Patient file" open={docsOpen} onClick={() => setDocsOpen((v) => !v)}>
+            <FolderOpen className="size-5" />
+          </PanelButton>
+        )}
+        {renderNotes && (
+          <PanelButton label="Notes" open={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
+            <StickyNote className="size-5" />
+          </PanelButton>
+        )}
         <ControlButton
           label={captions ? "Hide captions" : "Show captions"}
           active={captions}
@@ -228,6 +266,25 @@ export function CallView({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Opens or closes a panel; highlighted while open. */
+function PanelButton({ label, open, onClick, children }: { label: string; open: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={open ? `Hide: ${label}` : label}
+      aria-pressed={open}
+      title={label}
+      className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+        open ? "bg-white text-slate-900" : "bg-white/15 hover:bg-white/25"
+      }`}
+    >
+      {children}
+      <span className="hidden sm:inline">{label}</span>
+    </button>
   );
 }
 

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Clock } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { AppointmentSlip, EarlierRecords, HintLine, TodayDocuments } from "@/components/cases/patient-file";
+import { AppointmentSlip, HintLine } from "@/components/cases/patient-file";
+import { FileExplorer } from "@/components/cases/file-explorer";
 import { PatientAvatar } from "@/components/cases/patient-avatar";
 import { Difficulty, LanguagePills, SpecialtyTag } from "@/components/cases/case-meta";
 import { StartCall } from "@/components/cases/start-call";
@@ -67,8 +68,15 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
             <StartCall c={c} />
           </div>
 
-          <TodayDocuments c={c} />
-          <EarlierRecords c={c} />
+          {(c.chart.length > 0 || c.records.length > 0) && (
+            <section>
+              <h2 className="text-lg font-semibold">Patient file</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Everything on file, sorted into folders like a hospital record. You can open it during the call too.
+              </p>
+              <FileExplorer c={c} className="mt-3 h-[34rem]" />
+            </section>
+          )}
 
           <ScenarioPractice caseId={c.id} patientName={c.patient_name} language={c.language} />
         </div>

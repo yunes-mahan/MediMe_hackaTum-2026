@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from app.auth import current_user, require
 from app.graph.driver import get_neo4j_session
 from app.graph.repositories import activity
+from app.graph.repositories import graph_view
 from app.graph.repositories import patient_case as repo
 from app.schemas.patient_case import CaseFull, CaseSeed, CaseSummary, PatientPersona, SimulationSettings
 from app.schemas.user import UserOut
@@ -44,6 +45,34 @@ def _not_found() -> HTTPException:
 async def list_all(session: AsyncSession = Depends(get_neo4j_session)) -> list[CaseSummary]:
     """Drafts included."""
     return await repo.list_cases(session, include_drafts=True)
+
+
+class GraphNode(BaseModel):
+    id: str
+    kind: str
+    label: str
+    detail: str | None = None
+    case_id: str | None = None
+
+
+class GraphEdge(BaseModel):
+    source: str
+    target: str
+    label: str
+
+
+class CaseGraph(BaseModel):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+
+
+@router.get("/graph", response_model=CaseGraph)
+async def graph(case_id: str | None = None, session: AsyncSession = Depends(get_neo4j_session)) -> CaseGraph:
+    """All patients with specialties and conversation types, or one patient with everything it is made of."""
+    data = await graph_view.case_graph(session, case_id) if case_id else await graph_view.overview(session)
+    if data is None:
+        raise _not_found()
+    return CaseGraph(**data)
 
 
 @router.get("/{case_id}", response_model=CaseFull)

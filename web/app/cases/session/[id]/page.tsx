@@ -16,13 +16,27 @@ import { LocalRecording, SavedRecordingView } from "@/components/call/recording-
 import type { Recording } from "@/lib/callRecorder";
 import { portraitUrl } from "@/lib/portraits";
 import { formatDateTime } from "@/lib/format";
-import { AppointmentSlip, EarlierRecords, HintLine, TodayDocuments } from "@/components/cases/patient-file";
+import { AppointmentSlip, HintLine } from "@/components/cases/patient-file";
+import { FileExplorer } from "@/components/cases/file-explorer";
+import { NotesPad } from "@/components/call/notes-pad";
+import { useCallNotes } from "@/lib/useCallNotes";
 
 /** A voice call with a patient: ready -> call -> transcript and feedback. */
 export default function PatientCallPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: sessionId } = use(params);
   const info = useQuery({ queryKey: ["patient-session", sessionId], queryFn: () => api.patientSession(sessionId) });
   const call = usePatientCall(sessionId);
+  const notes = useCallNotes(sessionId);
+  const notesPad = (variant: "card" | "sticky", onClose?: () => void) => (
+    <NotesPad
+      notes={notes.notes}
+      onChange={notes.setNotes}
+      state={notes.state}
+      fromPrevious={notes.fromPrevious}
+      variant={variant}
+      onClose={onClose}
+    />
+  );
   // Self-view only: the camera never leaves this browser.
   const camera = useCamera();
   const [cameraId, setCameraId] = useState<string | null>(null);
@@ -63,6 +77,9 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
         onCloseFinding={call.closeFinding}
         onLeave={call.end}
         onExit={camera.stop}
+        renderDocuments={(close) => <FileExplorer c={data.case} onClose={close} dark className="size-full" />}
+        renderNotes={(close) => notesPad("sticky", close)}
+        notesOpenAtStart={notes.notes.items.length > 0 || notes.notes.text.trim() !== ""}
       />
     );
   }
@@ -74,6 +91,7 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
         lines={call.status === "ended" ? call.transcript.filter((l) => !(l.done && l.text === "")) : null}
         saveState={call.status === "ended" ? call.saveState : "saved"}
         onRetrySave={call.retrySave}
+        notes={notes.loaded ? notesPad("card") : null}
         recording={call.recording}
         patientLeft={call.patientLeft}
       />
@@ -110,6 +128,7 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
         }
       />
       <section className="mx-auto mb-10 max-w-6xl space-y-4 px-6">
+        {notesPad("card")}
         <HintLine c={c} />
         <Button variant="outline" size="sm" onClick={() => setShowChart((v) => !v)}>
           {showChart ? "Hide the patient file" : "Show the patient file again"}
@@ -117,8 +136,7 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
         {showChart && (
           <div className="space-y-6">
             <AppointmentSlip c={c} />
-            <TodayDocuments c={c} />
-            <EarlierRecords c={c} />
+            <FileExplorer c={c} className="h-[30rem]" />
           </div>
         )}
       </section>
@@ -143,6 +161,7 @@ function AfterCall({
   onRetrySave,
   recording = null,
   patientLeft = false,
+  notes = null,
 }: {
   data: PatientSessionInfo;
   /** This call's transcript, when it just ended in this tab. */
@@ -153,6 +172,8 @@ function AfterCall({
   recording?: Recording | null;
   /** The patient walked out because of the student's behaviour. */
   patientLeft?: boolean;
+  /** The student's notes and checklist for this call. */
+  notes?: React.ReactNode;
 }) {
   const [showTranscript, setShowTranscript] = useState(false);
   const c = data.case;
@@ -199,6 +220,7 @@ function AfterCall({
       )}
       {data.has_recording && <SavedRecordingView sessionId={data.session_id} />}
       {saveState === "saved" && <CaseFeedback sessionId={data.session_id} language={data.language} />}
+      {notes}
       {saveState === "saved" && <ShareWithTutor sessionId={data.session_id} />}
       {(lines || data.ended) && (
         <div>

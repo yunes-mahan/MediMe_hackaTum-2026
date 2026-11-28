@@ -261,6 +261,65 @@ async def delete_mine(session: AsyncSession, *, session_id: str, user_id: str) -
     return (record is not None, record["recording"] if record else None)
 
 
+async def graded(session: AsyncSession, user_id: str) -> list[dict]:
+    """The student's graded calls, oldest first (expired ones excluded), with the stored feedback."""
+    result = await session.run(
+        """MATCH (s:Session {user_id: $user_id, kind: 'patient'})-[:WITH_CASE]->(c:PatientCase)
+           WHERE s.feedback_json IS NOT NULL AND (s.expires_at IS NULL OR s.expires_at > datetime())
+           RETURN s.id AS session_id, c.id AS case_id, c.title AS case_title, s.started_at AS started_at,
+                  s.score AS score, s.feedback_json AS feedback_json
+           ORDER BY s.started_at""",
+        user_id=user_id,
+    )
+    rows = await result.data()
+    for row in rows:
+        row["started_at"] = row["started_at"].to_native()
+    return rows
+
+
+async def open_case_for_tasks(session: AsyncSession, user_id: str, tasks: list[str]) -> dict | None:
+    """A published patient that practises one of these conversation types, preferably not done yet."""
+    record = await (
+        await session.run(
+            """MATCH (c:PatientCase {status: 'published'})-[p:PRACTISES]->(t:CommunicationTask) WHERE t.key IN $tasks
+               OPTIONAL MATCH (:User {id: $user_id})-[d:COMPLETED]->(c)
+               RETURN c.id AS case_id, c.title AS title
+               ORDER BY d IS NULL DESC, p.primary DESC, c.difficulty LIMIT 1""",
+            user_id=user_id, tasks=tasks,
+        )
+    ).single()
+    return record.data() if record else None
+
+
+async def get_notes(session: AsyncSession, *, session_id: str, user_id: str) -> tuple[bool, str | None, str | None]:
+    """(call exists, its notes, the notes of the student's previous call with the same patient)."""
+    record = await (
+        await session.run(
+            """MATCH (s:Session {id: $id, user_id: $user_id, kind: 'patient'})
+               OPTIONAL MATCH (p:Session {user_id: $user_id, kind: 'patient', case_id: s.case_id})
+               WHERE p.id <> s.id AND p.notes_json IS NOT NULL AND p.started_at < s.started_at
+               WITH s, p ORDER BY p.started_at DESC LIMIT 1
+               RETURN s.notes_json AS notes, p.notes_json AS previous""",
+            id=session_id, user_id=user_id,
+        )
+    ).single()
+    if record is None:
+        return False, None, None
+    return True, record["notes"], record["previous"]
+
+
+async def set_notes(session: AsyncSession, *, session_id: str, user_id: str, notes_json: str) -> bool:
+    record = await (
+        await session.run(
+            """MATCH (s:Session {id: $id, user_id: $user_id, kind: 'patient'})
+               SET s.notes_json = $notes, s.notes_at = datetime()
+               RETURN s.id AS id""",
+            id=session_id, user_id=user_id, notes=notes_json,
+        )
+    ).single()
+    return record is not None
+
+
 async def recording_names(session: AsyncSession) -> set[str]:
     """Every recording file still attached to a call (for finding orphans)."""
     result = await session.run(

@@ -1,0 +1,4 @@
+- [x] 1.1 Graph queries and route; Neo4j test
+- [x] 1.2 Graph page with legend and details; delete in the list
+- [x] 1.3 Screenshots without browser errors
+- [ ] 1.4 User tests

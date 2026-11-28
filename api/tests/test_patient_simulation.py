@@ -276,3 +276,65 @@ def test_owner_deletes_a_call_with_its_recording(client, monkeypatch):
     monkeypatch.setattr(router.recordings, "delete", delete_recording)
     assert c.delete("/patient-sessions/sess-1").status_code == 204 and removed == [f"{STUDENT.id}/sess-1"]
     assert c.delete("/patient-sessions/other").status_code == 404
+
+
+def test_notes_saved_and_carried_over(client, monkeypatch):
+    c, _, _ = client
+    store = {"notes": None, "previous": '{"text": "", "items": [{"text": "Ask about smoking", "done": true}, {"text": "Ask about the father", "done": false}]}'}
+
+    async def get_notes(_s, *, session_id, user_id):
+        if session_id != "sess-1" or user_id != STUDENT.id:
+            return False, None, None
+        return True, store["notes"], store["previous"]
+
+    async def set_notes(_s, *, session_id, user_id, notes_json):
+        if session_id != "sess-1":
+            return False
+        store["notes"] = notes_json
+        return True
+
+    monkeypatch.setattr(router.repo, "get_notes", get_notes)
+    monkeypatch.setattr(router.repo, "set_notes", set_notes)
+    carried = c.get("/patient-sessions/sess-1/notes").json()
+    assert carried["from_previous"] and [i["text"] for i in carried["items"]] == ["Ask about the father"]
+    body = {"text": "Wife pushed him to come.", "items": [{"text": "Ask about the father", "done": True}]}
+    assert c.put("/patient-sessions/sess-1/notes", json=body).status_code == 200
+    saved = c.get("/patient-sessions/sess-1/notes").json()
+    assert saved["text"] == "Wife pushed him to come." and saved["items"][0]["done"] and not saved["from_previous"]
+    assert c.put("/patient-sessions/sess-1/notes", json={"items": [{"text": ""}]}).status_code == 422
+    assert c.get("/patient-sessions/other/notes").status_code == 404
+
+
+def test_insights_from_stored_feedback(client, monkeypatch):
+    import json as _json
+    c, _, _ = client
+    now = datetime.now(timezone.utc)
+
+    def fb(ratings, facts):
+        return _json.dumps({"checklist": [{"id": i, "rating": r, "weight": 2} for i, r in ratings.items()],
+                            "key_facts_score": facts})
+
+    async def graded(_s, user_id):
+        return [
+            {"session_id": "a", "case_id": "x", "case_title": "X", "started_at": now, "score": 40,
+             "feedback_json": fb({"greet": "met", "open-start": "met", "empathy": "missed", "ice": "missed",
+                                  "summary": "missed", "teach-back": "partly"}, 30)},
+            {"session_id": "b", "case_id": "y", "case_title": "Y", "started_at": now, "score": 60,
+             "feedback_json": fb({"greet": "met", "open-start": "met", "empathy": "partly", "ice": "missed"}, 50)},
+        ]
+
+    async def open_case(_s, user_id, tasks):
+        return {"case_id": "weber-depression", "title": "Can't sleep any more"} if "difficult-emotions" in tasks else None
+
+    async def attempts(_s, user_id):
+        return [{"created_at": now, "feedback": {"rating": 3}}, {"created_at": now, "feedback": {"rating": 5}}]
+
+    monkeypatch.setattr(router.repo, "graded", graded)
+    monkeypatch.setattr(router.repo, "open_case_for_tasks", open_case)
+    monkeypatch.setattr(router.practice_attempt, "list_mine", attempts)
+    r = c.get("/patient-sessions/insights").json()
+    assert (r["calls_graded"], r["average_score"], r["best_score"], r["key_facts_average"]) == (2, 50, 60, 40)
+    assert [s["key"] for s in r["strengths"]] == ["opening"]
+    weak = {w["key"]: w for w in r["weaknesses"]}
+    assert "empathy" in weak and weak["empathy"]["practise"]["case_id"] == "weber-depression"
+    assert r["practice_count"] == 2 and r["practice_average"] == 4.0

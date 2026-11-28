@@ -1,0 +1,4 @@
+- [x] 1.1 Folder field, standard folders by type, admin field
+- [x] 1.2 Folder window on case page, waiting room and in the call
+- [x] 1.3 Checked in the browser (call view preview)
+- [ ] 1.4 User tests

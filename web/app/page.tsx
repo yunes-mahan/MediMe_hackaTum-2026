@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Shuffle } from "lucide-react";
+import { ArrowRight, Shuffle, Target } from "lucide-react";
 import { api, type CaseProgress, type CaseSummary } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -87,6 +87,7 @@ export default function HomePage() {
         </section>
       )}
 
+      <ProgressSummary />
       <RecentConversations />
       <StartHere />
     </div>
@@ -141,6 +142,39 @@ function RecentConversations() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** A short look at the Progress page: average and the one area to work on next. */
+function ProgressSummary() {
+  const insights = useQuery({ queryKey: ["insights"], queryFn: api.insights });
+  const d = insights.data;
+  if (!d || d.calls_graded === 0) return null;
+  const next = d.weaknesses[0];
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-4">
+        {d.average_score !== null && <ScoreRing score={d.average_score} size={64} />}
+        <div>
+          <p className="font-semibold">Your progress</p>
+          <p className="text-sm text-muted-foreground">
+            Average of {d.calls_graded} graded conversation{d.calls_graded === 1 ? "" : "s"}
+          </p>
+        </div>
+      </div>
+      {next && (
+        <p className="flex flex-1 items-start gap-2 text-sm sm:border-l sm:pl-4">
+          <Target aria-hidden className="mt-0.5 size-4 shrink-0 text-coral" />
+          <span>
+            <span className="font-medium">Work on next: {next.label}.</span>{" "}
+            <span className="text-muted-foreground">{next.advice}</span>
+          </span>
+        </p>
+      )}
+      <Link href="/progress" className={buttonVariants({ variant: "outline" })}>
+        See progress
+      </Link>
     </section>
   );
 }

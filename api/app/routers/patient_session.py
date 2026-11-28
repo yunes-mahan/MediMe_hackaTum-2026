@@ -27,7 +27,8 @@ from app.schemas.call import CallEndIn, CallEndOut, TranscriptLineIn
 from app.schemas.patient_case import CaseChart
 from app.schemas.realtime import FindingOut, RealtimeTokenResponse
 from app.schemas.user import UserOut
-from app.services import case_feedback, recordings
+from app.graph.repositories import practice_attempt
+from app.services import case_feedback, recordings, skills_progress
 from app.services.openai_client import get_openai_client
 from app.services.realtime_tokens import mint_client_secret, webrtc_url
 from app.services import case_media
@@ -60,6 +61,22 @@ class PatientSessionInfo(BaseModel):
     started_at: datetime | None = None
     transcript: list[TranscriptLineIn] = Field(default_factory=list, description="Once the call is saved")
     case: CaseChart
+
+
+class NoteItem(BaseModel):
+    text: str = Field(..., min_length=1, max_length=200)
+    done: bool = False
+
+
+class Notes(BaseModel):
+    """The student's own notes for a call: free text and a checklist (e.g. questions not to forget)."""
+
+    text: str = Field("", max_length=5000)
+    items: list[NoteItem] = Field(default_factory=list, max_length=40)
+
+
+class NotesOut(Notes):
+    from_previous: bool = Field(False, description="Not saved yet: the open items of the last call with this patient")
 
 
 class RecordingUploadIn(BaseModel):
@@ -133,6 +150,80 @@ async def my_progress(
 ) -> list[CaseProgress]:
     """Per published case: best score, attempts, done (score of 70 or more)."""
     return [CaseProgress(**row) for row in await repo.progress(session, user.id)]
+
+
+class TrendPoint(BaseModel):
+    session_id: str
+    case_id: str
+    case_title: str
+    started_at: datetime
+    score: int
+
+
+class AreaOut(BaseModel):
+    key: str
+    label: str
+    score: int
+    items: int
+    advice: str
+    practise: dict | None = Field(None, description="Weak areas: a patient that practises it {case_id, title}")
+
+
+class PracticePoint(BaseModel):
+    created_at: datetime
+    rating: int
+
+
+class Insights(BaseModel):
+    """How the student is doing over time: computed from stored feedback."""
+
+    calls_graded: int
+    average_score: int | None
+    best_score: int | None
+    key_facts_average: int | None
+    trend: list[TrendPoint]
+    areas: list[AreaOut]
+    strengths: list[AreaOut]
+    weaknesses: list[AreaOut]
+    practice_count: int
+    practice_average: float | None
+    practice_trend: list[PracticePoint]
+
+
+@router.get("/insights", response_model=Insights)
+async def insights(
+    session: AsyncSession = Depends(get_neo4j_session), user: UserOut = Depends(current_user)
+) -> Insights:
+    """Trend, skill areas, strengths and what to work on, from the stored feedback (no AI call)."""
+    rows = await repo.graded(session, user.id)
+    feedbacks = [json.loads(r["feedback_json"]) for r in rows]
+    areas = skills_progress.area_scores([{"checklist": f.get("checklist", [])} for f in feedbacks])
+    rated = [a for a in areas if a.items >= skills_progress.MIN_ITEMS and a.key != skills_progress.OTHER]
+    strengths = sorted([a for a in rated if a.score >= case_feedback.PASS_SCORE], key=lambda a: -a.score)[:3]
+    weak = sorted([a for a in rated if a.score < case_feedback.PASS_SCORE], key=lambda a: a.score)[:3]
+    weaknesses = []
+    for a in weak:
+        suggestion = await repo.open_case_for_tasks(session, user.id, skills_progress.AREAS[a.key]["tasks"])
+        weaknesses.append(AreaOut(**vars(a), practise=suggestion))
+    attempts = sorted(await practice_attempt.list_mine(session, user.id), key=lambda x: x["created_at"])
+    ratings = [a["feedback"].get("rating") for a in attempts if a["feedback"].get("rating")]
+    scores = [r["score"] for r in rows if r["score"] is not None]
+    facts = [f["key_facts_score"] for f in feedbacks if f.get("key_facts_score") is not None]
+    return Insights(
+        calls_graded=len(rows),
+        average_score=round(sum(scores) / len(scores)) if scores else None,
+        best_score=max(scores) if scores else None,
+        key_facts_average=round(sum(facts) / len(facts)) if facts else None,
+        trend=[TrendPoint(**{k: r[k] for k in ("session_id", "case_id", "case_title", "started_at", "score")})
+               for r in rows if r["score"] is not None],
+        areas=[AreaOut(**vars(a)) for a in areas],
+        strengths=[AreaOut(**vars(a)) for a in strengths],
+        weaknesses=weaknesses,
+        practice_count=len(attempts),
+        practice_average=round(sum(ratings) / len(ratings), 1) if ratings else None,
+        practice_trend=[PracticePoint(created_at=a["created_at"], rating=a["feedback"]["rating"])
+                        for a in attempts if a["feedback"].get("rating")],
+    )
 
 
 @router.get("/{session_id}", response_model=PatientSessionInfo)
@@ -243,6 +334,33 @@ async def end_call(
     if saved is None:
         raise _not_found()
     return CallEndOut(session_id=session_id, **saved)
+
+
+@router.get("/{session_id}/notes", response_model=NotesOut)
+async def get_notes(
+    session_id: str, session: AsyncSession = Depends(get_neo4j_session), user: UserOut = Depends(current_user)
+) -> NotesOut:
+    """This call's notes; before the first save, the unticked items of the last call with this patient."""
+    exists, notes, previous = await repo.get_notes(session, session_id=session_id, user_id=user.id)
+    if not exists:
+        raise _not_found()
+    if notes:
+        return NotesOut(**json.loads(notes))
+    if previous:
+        items = [i for i in Notes(**json.loads(previous)).items if not i.done]
+        return NotesOut(items=items, from_previous=bool(items))
+    return NotesOut()
+
+
+@router.put("/{session_id}/notes", response_model=Notes)
+async def set_notes(
+    session_id: str, body: Notes, session: AsyncSession = Depends(get_neo4j_session),
+    user: UserOut = Depends(current_user),
+) -> Notes:
+    """Saved before, during and after the call; kept with the conversation in the history."""
+    if not await repo.set_notes(session, session_id=session_id, user_id=user.id, notes_json=body.model_dump_json()):
+        raise _not_found()
+    return body
 
 
 @router.post("/{session_id}/recording/upload-url", response_model=RecordingUploadOut)

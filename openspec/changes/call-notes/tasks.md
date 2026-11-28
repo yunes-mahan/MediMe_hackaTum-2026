@@ -1,0 +1,4 @@
+- [x] 1.1 API with carry-over; tests
+- [x] 1.2 Waiting room, sticky note in the call, after the call
+- [x] 1.3 Live: carry-over checked
+- [ ] 1.4 User tests

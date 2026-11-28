@@ -158,14 +158,15 @@ async def upsert_case(
             """MATCH (c:PatientCase {id: $id})
                UNWIND $chart AS item
                CREATE (c)-[:HAS_CHART]->(:ChartItem {id: $id + ':chart:' + toString(item.position),
-                       kind: item.kind, title: item.title, content: item.content, position: item.position})""",
+                       kind: item.kind, title: item.title, content: item.content, folder: item.folder,
+                       position: item.position})""",
             id=case.id, chart=[{**e.model_dump(), "position": i} for i, e in enumerate(case.chart)],
         )
         await tx.run(
             """MATCH (c:PatientCase {id: $id})
                UNWIND $records AS r
                CREATE (c)-[:HAS_RECORD]->(:CaseRecord {id: $id + ':record:' + r.id, key: r.id, when: r.when,
-                       kind: r.kind, title: r.title, content: r.content, position: r.position})""",
+                       kind: r.kind, title: r.title, content: r.content, folder: r.folder, position: r.position})""",
             id=case.id,
             records=[{**r.model_dump(exclude={"scan"}), "position": i} for i, r in enumerate(case.records)],
         )
@@ -277,12 +278,12 @@ coalesce(c.sim_time_limit_minutes, 12) AS time_limit_minutes,
 COLLECT {
     MATCH (c)-[:HAS_CHART]->(ci:ChartItem)
     WITH ci ORDER BY ci.position
-    RETURN ci {.id, .kind, .title, .content}
+    RETURN ci {.id, .kind, .title, .content, .folder}
 } AS chart,
 COLLECT {
     MATCH (c)-[:HAS_RECORD]->(r:CaseRecord)
     WITH c, r ORDER BY r.position
-    RETURN r {id: r.key, .when, .kind, .title, .content,
+    RETURN r {id: r.key, .when, .kind, .title, .content, .folder,
               scan_url: COLLECT { MATCH (c)-[:HAS_MEDIA]->(m:CaseMedia {kind: 'scan', record_key: r.key})
                                   WITH m ORDER BY m.created_at RETURN m.file }[0]}
 } AS records
@@ -469,10 +470,10 @@ async def get_seed(session: AsyncSession, case_id: str) -> CaseSeed | None:
         id=full.id, seed_version=meta["seed_version"], title=full.title, language=full.language,
         specialty=full.specialty.key, tasks=[t.key for t in full.tasks], difficulty=full.difficulty,
         summary=full.summary, student_task=full.student_task, hint=full.hint, visit=full.visit,
-        records=[{"id": r.id, "when": r.when, "kind": r.kind, "title": r.title, "content": r.content}
-                 for r in full.records],
+        records=[{"id": r.id, "when": r.when, "kind": r.kind, "title": r.title, "content": r.content,
+                  "folder": r.folder} for r in full.records],
         patient=full.patient, languages=full.languages,
-        chart=[{"kind": c.kind, "title": c.title, "content": c.content} for c in full.chart],
+        chart=[{"kind": c.kind, "title": c.title, "content": c.content, "folder": c.folder} for c in full.chart],
         facts=full.facts, solution=full.solution, checklist_extra=record["extra"],
         simulation=full.simulation, scenarios=record["scenarios"],
     )
