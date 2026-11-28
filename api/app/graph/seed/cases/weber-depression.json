@@ -1,0 +1,182 @@
+{
+  "id": "weber-depression",
+  "seed_version": 13,
+  "title": "Can't sleep any more",
+  "language": "en",
+  "specialty": "psychiatrie",
+  "tasks": [
+    "difficult-emotions",
+    "history-taking"
+  ],
+  "difficulty": 3,
+  "summary": "Psychiatric outpatient clinic. 27-year-old man sent by his GP because of sleep problems and exhaustion.",
+  "student_task": "Hold the first consultation with Mr Weber. Clarify his symptoms, pay attention to his feelings and assess whether he is at risk.",
+  "hint": "Hold the first consultation and assess his risk.",
+  "visit": {
+    "type": "new",
+    "reason": "Can't sleep, always tired",
+    "booked_as": "GP referral"
+  },
+  "patient": {
+    "name": "Jonas Weber",
+    "age": 27,
+    "sex": "male",
+    "occupation": "Software developer",
+    "emotional_state": "low, ashamed, seems dismissive at first; only opens up when the interest feels genuine",
+    "health_literacy": "high",
+    "speech_style": "quiet, slow, long pauses, short answers; avoids personal questions at first",
+    "background": "Split up with his girlfriend four months ago, lives alone. Works from home, hardly any contact with friends any more.",
+    "talkativeness": "brief",
+    "filler_words": "many",
+    "mood_shift": "Withdrawn; opens up a little each time the doctor shows real interest."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    },
+    {
+      "code": "de",
+      "proficiency": "fluent"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "letter",
+      "title": "Referral from the GP",
+      "content": "Patient reports sleep problems and exhaustion for about three months. Physical work-up (bloods incl. TSH) normal. Please assess psychiatrically."
+    }
+  ],
+  "facts": [
+    {
+      "category": "symptom",
+      "text": "Has slept badly for three months, wakes around 4 a.m. and cannot get back to sleep.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "symptom",
+      "text": "Feels empty and without energy almost every day, enjoys nothing any more, not even gaming or climbing.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "symptom",
+      "text": "Can hardly concentrate at work, has lost five kilos, eats little.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "history",
+      "text": "At 19 he had a period when he 'felt bad', never treated.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Drinks two or three beers in the evening 'so I can sleep'. No drugs.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "family",
+      "text": "His mother had depression and was treated for it.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Sometimes thinks it would be better not to wake up. No concrete plan, nothing prepared. Holds back because of his sister. Only says this when asked directly and with empathy.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to 'just function again', is afraid of being seen as weak and does not want to go to hospital.",
+      "disclosure": "after_trust"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Moderate depressive episode with passive suicidal thoughts, no concrete plans",
+    "differentials": [
+      "Adjustment disorder",
+      "Alcohol-related disorder",
+      "Bipolar disorder (ask about manic episodes)",
+      "Hypothyroidism (excluded)"
+    ],
+    "key_facts": [
+      "Low mood, loss of interest and energy for three months",
+      "Early waking, weight loss, poor concentration",
+      "Trigger: break-up, social isolation",
+      "Alcohol used as a sleep aid",
+      "Family history of depression",
+      "Passive suicidal thoughts, no plan, protective factor: sister"
+    ],
+    "management": "Address suicidality openly and document it, clarify his ability to make agreements and protective factors, crisis plan and emergency numbers. Outpatient psychotherapy, consider an antidepressant, reduce alcohol. Early follow-up. Discuss admission if suicidal thoughts increase.",
+    "communication_steps": [
+      "Allow pauses",
+      "Name feelings",
+      "Relieve shame (depression is an illness)",
+      "Ask directly about suicidal thoughts",
+      "Plan next steps together"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "suicide-question",
+      "weight": 3,
+      "text_en": "Asks directly and calmly about thoughts of not wanting to live, plans and protective factors",
+      "text_de": "Fragt direkt und ruhig nach Lebensüberdruss, Plänen und Schutzfaktoren"
+    },
+    {
+      "id": "core-symptoms",
+      "weight": 2,
+      "text_en": "Asks about mood, loss of interest and energy",
+      "text_de": "Fragt nach Stimmung, Interessenverlust und Antrieb"
+    }
+  ],
+  "simulation": {
+    "voice": "echo",
+    "speed": 0.9,
+    "disclosure_strictness": "strict",
+    "opening_line": "Hi. My GP said I should talk to someone.",
+    "time_limit_minutes": 15
+  },
+  "scenarios": [
+    {
+      "id": "silence",
+      "situation": "You asked how the last few weeks have been. He is silent for a long time and looks at the floor.",
+      "patient_says": "... I don't know. Everything just feels kind of... pointless.",
+      "good_points": [
+        "Allows the pause",
+        "Reflects what he said (e.g. 'Everything feels pointless')",
+        "Gently invites him to say more"
+      ],
+      "pitfalls": [
+        "Filling the silence with new questions straight away",
+        "Cheering him up ('Chin up')"
+      ]
+    },
+    {
+      "id": "passive-si",
+      "situation": "He has told you he does not want to get up in the mornings.",
+      "patient_says": "Sometimes I think it would be easier if I just didn't wake up.",
+      "good_points": [
+        "Reacts calmly and thanks him for his openness",
+        "Asks directly about suicidal thoughts, plans and preparations",
+        "Asks about support and protective factors"
+      ],
+      "pitfalls": [
+        "Changing the subject",
+        "Reacting with alarm or moralising"
+      ]
+    },
+    {
+      "id": "weak",
+      "situation": "Towards the end of the consultation.",
+      "patient_says": "I should really be able to sort this out on my own. Other people have real problems.",
+      "good_points": [
+        "Relieves him: depression is an illness, not a weakness",
+        "Acknowledges that he came",
+        "Discusses concrete next steps"
+      ],
+      "pitfalls": [
+        "Comparing him with others",
+        "Only using diagnostic terms"
+      ]
+    }
+  ]
+}

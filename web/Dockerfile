@@ -1,7 +1,7 @@
-# Interview Prep web image (Next.js standalone server).
+# Patient Prep web image (Next.js standalone server).
 # The NEXT_PUBLIC_* values are written into the browser code at build time,
 # so each environment gets its own build (see docs/containers.md).
-# Build: podman build -t interview-web --build-arg NEXT_PUBLIC_API_URL=... ./web
+# Build: podman build -t patient-web --build-arg NEXT_PUBLIC_API_URL=http://localhost:8001 ./web
 
 # ---------- build ----------
 FROM node:22-slim AS build
@@ -15,10 +15,6 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # Not secrets: addresses and IDs the browser sees anyway.
 ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_AUTH_TENANT_ID
-ARG NEXT_PUBLIC_AUTH_TENANT_SUBDOMAIN
-ARG NEXT_PUBLIC_AUTH_WEB_CLIENT_ID
-ARG NEXT_PUBLIC_AUTH_API_CLIENT_ID
 RUN test -n "$NEXT_PUBLIC_API_URL" || (echo "NEXT_PUBLIC_API_URL build argument is missing" && exit 1)
 RUN pnpm build
 

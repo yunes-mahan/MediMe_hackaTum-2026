@@ -1,0 +1,10 @@
+[
+  {"key": "innere-medizin", "name_de": "Innere Medizin", "name_en": "Internal medicine"},
+  {"key": "chirurgie", "name_de": "Chirurgie", "name_en": "Surgery"},
+  {"key": "paediatrie", "name_de": "Pädiatrie", "name_en": "Paediatrics"},
+  {"key": "psychiatrie", "name_de": "Psychiatrie", "name_en": "Psychiatry"},
+  {"key": "allgemeinmedizin", "name_de": "Allgemeinmedizin", "name_en": "General practice"},
+  {"key": "notfall", "name_de": "Notfallmedizin", "name_en": "Emergency medicine"},
+  {"key": "gynaekologie", "name_de": "Gynäkologie", "name_en": "Gynaecology"},
+  {"key": "neurologie", "name_de": "Neurologie", "name_en": "Neurology"}
+]

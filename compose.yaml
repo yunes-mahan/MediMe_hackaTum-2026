@@ -1,30 +1,72 @@
-# Runs the API and the web app locally in containers, to check the images
-# before they go to Azure. Day-to-day development stays with uv run / pnpm dev.
+# Runs the whole app locally: Neo4j, the API and the web app.
 #
-#   podman compose up --build      (or: docker compose up --build)
+#   cp api/.env.example api/.env      (once; set NEO4J_PASSWORD and FILE_LINK_SECRET)
+#   podman compose up --build -d
 #   open http://localhost:3000
 #
 # See docs/containers.md.
-name: interview-prep
+name: patient-prep
 
 services:
-  api:
+  neo4j:
+    image: docker.io/library/neo4j:5-community
+    # The password is NEO4J_PASSWORD from api/.env (one place for it). Neo4j uses
+    # it only when the database is first created; changing it later needs
+    # `podman compose down -v` (deletes the data) or ALTER USER in Neo4j Browser.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        NEO4J_AUTH="neo4j/$$(grep '^NEO4J_PASSWORD=' /run/api.env | cut -d= -f2-)"
+        exec tini -g -- /startup/docker-entrypoint.sh neo4j
+    environment:
+      NEO4J_server_memory_heap_max__size: 1G
+    ports:
+      - "7474:7474" # Neo4j Browser
+      - "7687:7687" # Bolt, also for running the API outside a container
+    volumes:
+      - neo4j-data:/data
+      - ./api/.env:/run/api.env:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 20
+
+  # One-shot: constraints, indexes and seed data. Idempotent, runs on every start.
+  setup:
     build:
       context: ./api
-      # Runtime image + Azure CLI, so your az login works inside the container.
-      # The image for Azure is the default "runtime" target, without it.
-      target: local
-    image: localhost/interview-api:local
-    # Settings only; the secrets come from Key Vault (KEY_VAULT_URL in api/.env).
+    image: localhost/patient-api:local
     env_file: api/.env
-    ports:
-      - "8000:8000"
+    environment:
+      NEO4J_URI: neo4j://neo4j:7687
+      FILES_DIR: /data/files
+    # Seed media (scans, examination images and sounds) is copied into the files volume.
     volumes:
-      # Your Azure CLI sign-in, read by DefaultAzureCredential. Local only,
-      # never part of an image. Writable: the CLI refreshes its tokens.
-      - ${HOME}/.azure:/home/app/.azure
+      - files:/data/files
+    command: ["python", "-m", "scripts.setup_schema"]
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: localhost/patient-api:local
+    env_file: api/.env
+    environment:
+      NEO4J_URI: neo4j://neo4j:7687
+      FILES_DIR: /data/files
+    ports:
+      - "8001:8000"
+    volumes:
+      - files:/data/files
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status != 200)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).status != 200)"]
       interval: 10s
       timeout: 5s
       start_period: 30s
@@ -33,14 +75,10 @@ services:
   web:
     build:
       context: ./web
-      # Written into the browser code at build time; values from web/.env.local.
+      # Written into the browser code at build time.
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-        NEXT_PUBLIC_AUTH_TENANT_ID: ${NEXT_PUBLIC_AUTH_TENANT_ID}
-        NEXT_PUBLIC_AUTH_TENANT_SUBDOMAIN: ${NEXT_PUBLIC_AUTH_TENANT_SUBDOMAIN}
-        NEXT_PUBLIC_AUTH_WEB_CLIENT_ID: ${NEXT_PUBLIC_AUTH_WEB_CLIENT_ID}
-        NEXT_PUBLIC_AUTH_API_CLIENT_ID: ${NEXT_PUBLIC_AUTH_API_CLIENT_ID}
-    image: localhost/interview-web:local
+        NEXT_PUBLIC_API_URL: http://localhost:8001
+    image: localhost/patient-web:local
     ports:
       - "3000:3000"
     depends_on:
@@ -52,3 +90,7 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 3
+
+volumes:
+  neo4j-data:
+  files:

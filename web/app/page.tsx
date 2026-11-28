@@ -1,106 +1,146 @@
+"use client";
+
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowRight, Shuffle } from "lucide-react";
+import { api, type CaseProgress, type CaseSummary } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { PatientAvatar } from "@/components/cases/patient-avatar";
+import { Difficulty, ScoreRing, SpecialtyTag } from "@/components/cases/case-meta";
 import { StartHere } from "@/components/videos/start-here";
 
-const modes = [
-  {
-    href: "/tips",
-    title: "Tips",
-    description:
-      "Short videos from colleagues and managers on how to do well in interviews, plus what to know about each company.",
-    cta: "Watch tips",
-  },
-  {
-    href: "/practice",
-    title: "Practice",
-    description:
-      "Browse ranked questions by company, role, and project. Read, think, and prepare answers at your own pace. No microphone needed.",
-    cta: "Start preparing",
-  },
-  {
-    href: "/interview",
-    title: "Live Interview",
-    description:
-      "Voice session with an AI interviewer. Imitates real interviewer styles, records your answers, scores you on content, structure, and delivery.",
-    cta: "Start interview",
-  },
-  {
-    href: "/progress",
-    title: "Weak-spot Dashboard",
-    description:
-      "See which question types and interview phases you struggle with, based on the AI reports of your live interviews.",
-    cta: "See your progress",
-  },
-];
-
-const comingSoon = [
-  {
-    title: "Interactive Avatar",
-    description:
-      "Face-to-face video avatar on top of the voice session. In planning.",
-  },
-  {
-    title: "Shared Interviewer Notes",
-    description:
-      "Rate interviewers and share tactical notes with other candidates.",
-  },
-];
-
+/** Personal dashboard: welcome, progress, next patients, recent conversations. */
 export default function HomePage() {
+  const router = useRouter();
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000 });
+  const progress = useQuery({ queryKey: ["case-progress"], queryFn: api.caseProgress });
+  const cases = useQuery({ queryKey: ["cases", "", ""], queryFn: () => api.listCases({}) });
+  const random = useMutation({
+    mutationFn: () => api.randomCase({}),
+    onSuccess: ({ id }) => router.push(`/cases/${id}`),
+  });
+  const byCase = new Map((progress.data ?? []).map((p) => [p.case_id, p]));
+  const all = cases.data ?? [];
+  const done = all.filter((c) => byCase.get(c.id)?.done);
+  // Tried but not passed first: those are the ones to come back to.
+  const open = all
+    .filter((c) => !byCase.get(c.id)?.done)
+    .sort((a, b) => (byCase.get(b.id)?.attempts ?? 0) - (byCase.get(a.id)?.attempts ?? 0));
+  const firstName = me.data?.name?.split(" ")[0];
+
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <section className="mb-10">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Prepare for your next interview
-        </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Realistic practice built from real interview data — companies,
-          roles, projects, and the questions interviewers actually ask.
-        </p>
-      </section>
-
-      <StartHere />
-
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {modes.map((mode) => (
-          <Card key={mode.href} className="flex flex-col">
-            <CardHeader>
-              <CardTitle>{mode.title}</CardTitle>
-              <CardDescription>{mode.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Link href={mode.href} className={buttonVariants({ className: "w-full" })}>
-                {mode.cta}
-              </Link>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
-
-      <section className="mt-12">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Coming soon
-        </h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {comingSoon.map((item) => (
-            <Card key={item.title}>
-              <CardHeader>
-                <CardTitle className="text-base">{item.title}</CardTitle>
-                <CardDescription className="text-xs">
-                  {item.description}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
+    <div className="mx-auto max-w-6xl space-y-10 px-6 py-8 sm:py-10">
+      <section className="grid overflow-hidden rounded-3xl border bg-card md:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col justify-center p-6 sm:p-10">
+          <p className="text-sm font-medium text-primary">Communication training</p>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{firstName ? `Hello, ${firstName}` : "Talk to patients"}</h1>
+          <p className="mt-3 max-w-md text-muted-foreground">
+            Read the chart, talk to the patient by voice, then see what went well and what to try next time.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/cases" className={buttonVariants({ size: "lg" })}>
+              Pick a patient
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+            <Button variant="outline" size="lg" onClick={() => random.mutate()} disabled={random.isPending}>
+              <Shuffle aria-hidden className="size-4" />
+              Random patient
+            </Button>
+          </div>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static illustration */}
+        <img
+          src="/illustrations/consultation.webp"
+          alt=""
+          className="order-first h-48 w-full object-cover sm:h-64 md:order-none md:h-full"
+        />
       </section>
+
+      {cases.data && progress.data && (
+        <section className="grid gap-4 lg:grid-cols-[280px_1fr]">
+          <div className="flex items-center gap-5 rounded-2xl border bg-card p-5 lg:flex-col lg:items-start">
+            <ScoreRing score={all.length ? Math.round((done.length / all.length) * 100) : 0} pass={100} size={84} label={`${done.length}/${all.length}`} />
+            <div>
+              <p className="text-2xl font-bold">
+                {done.length} <span className="text-base font-normal text-muted-foreground">of {all.length} patients done</span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">A patient counts as done at a score of 70 or more.</p>
+            </div>
+          </div>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold">{open.length ? "Next patients" : "All patients done"}</h2>
+              <Link href="/cases?open=1" className="text-sm font-medium text-primary hover:underline">
+                All open patients
+              </Link>
+            </div>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {(open.length ? open : done).slice(0, 4).map((c) => (
+                <li key={c.id}>
+                  <MiniCard c={c} progress={byCase.get(c.id)} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <RecentConversations />
+      <StartHere />
     </div>
+  );
+}
+
+function MiniCard({ c, progress }: { c: CaseSummary; progress?: CaseProgress }) {
+  return (
+    <Link
+      href={`/cases/${c.id}`}
+      className="flex h-full items-center gap-3 rounded-2xl border bg-card p-3 transition hover:border-primary/40 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <PatientAvatar caseId={c.id} name={c.patient_name} size="md" />
+      <span className="min-w-0 flex-1">
+        <SpecialtyTag c={c} />
+        <span className="mt-0.5 block truncate font-medium">{c.title}</span>
+        <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+          {c.patient_name}, {c.patient_age}
+          <Difficulty level={c.difficulty} />
+        </span>
+      </span>
+      {progress && progress.attempts > 0 && progress.best_score !== null && (
+        <ScoreRing score={progress.best_score} size={40} />
+      )}
+    </Link>
+  );
+}
+
+function RecentConversations() {
+  const sessions = useQuery({ queryKey: ["my-patient-sessions"], queryFn: api.myPatientSessions });
+  if (!sessions.data?.length) return null;
+  return (
+    <section>
+      <h2 className="text-lg font-semibold">Your recent conversations</h2>
+      <ul className="mt-3 divide-y overflow-hidden rounded-2xl border bg-card">
+        {sessions.data.slice(0, 5).map((s) => (
+          <li key={s.session_id}>
+            <Link href={`/cases/session/${s.session_id}`} className="flex items-center gap-3 p-3 hover:bg-muted/50">
+              <PatientAvatar caseId={s.case_id} name={s.patient_name} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{s.case_title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {s.patient_name} · {formatDate(s.started_at)}
+                </span>
+              </span>
+              {s.score !== null ? (
+                <ScoreRing score={s.score} size={40} />
+              ) : (
+                <span className="text-xs text-muted-foreground">{s.ended ? "No feedback yet" : "Not finished"}</span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

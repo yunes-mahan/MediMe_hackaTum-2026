@@ -1,109 +1,209 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type HistoryItem, type RetentionDays } from "@/lib/api";
-import { Choice } from "@/components/contribute/fields";
-import { formatDate, formatDuration } from "@/lib/format";
+import { Clock, MessageSquareQuote, Star, Trash2, Users, Video } from "lucide-react";
+import { api, type MyPatientSession, type PracticeAttempt } from "@/lib/api";
+import { formatDateTime, formatDuration } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { errorText } from "@/components/auth/auth-form";
+import { PatientAvatar } from "@/components/cases/patient-avatar";
+import { ScoreRing } from "@/components/cases/case-meta";
+import { cn } from "@/lib/utils";
 
-const KEEP_OPTIONS = [
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-  { value: "forever", label: "Until I delete them" },
-];
+type Tab = "calls" | "practice";
 
-const toValue = (days: RetentionDays) => (days === null ? "forever" : String(days));
-const toDays = (value: string | null): RetentionDays =>
-  value === "forever" ? null : value === "90" ? 90 : 30;
-
+/** Everything the student did: calls with recording, transcript and feedback, and practice answers. */
 export default function HistoryPage() {
-  const history = useQuery({ queryKey: ["history"], queryFn: api.listHistory });
+  const [tab, setTab] = useState<Tab>("calls");
+  const calls = useQuery({ queryKey: ["my-patient-sessions"], queryFn: api.myPatientSessions });
+  const practice = useQuery({ queryKey: ["practice-attempts"], queryFn: api.practiceAttempts });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
+  const keep = settings.data?.retention_days;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">History</h1>
-      <p className="mt-2 text-muted-foreground">Your past interviews. Only you can see them, unless you ask a colleague for feedback.</p>
-
-      <KeepTime />
-
-      <section className="mt-8">
-        {history.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {history.error && <p className="text-sm text-destructive">{(history.error as Error).message}</p>}
-        {history.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No interviews yet.{" "}
-            <Link href="/interview" className="underline">
-              Start one
+    <div className="mx-auto max-w-4xl px-6 py-8 sm:py-10">
+      <h1 className="text-3xl font-bold">History</h1>
+      <p className="mt-2 text-muted-foreground">
+        Your conversations with their recording, transcript and feedback, and your practice answers.{" "}
+        {settings.data && (
+          <>
+            {keep ? `Kept for ${keep} days` : "Kept until you delete them"} (
+            <Link href="/account" className="underline underline-offset-2 hover:text-foreground">
+              change
             </Link>
-          </p>
+            ).
+          </>
         )}
-        <ul className="divide-y rounded-lg border">
-          {history.data?.map((item) => (
-            <HistoryRow key={item.id} item={item} />
-          ))}
-        </ul>
-      </section>
+      </p>
+
+      <div role="tablist" className="mt-6 inline-flex rounded-xl bg-muted p-1 text-sm">
+        {(
+          [
+            ["calls", "Conversations", calls.data?.length],
+            ["practice", "Practice answers", practice.data?.length],
+          ] as [Tab, string, number | undefined][]
+        ).map(([key, label, count]) => (
+          <button
+            key={key}
+            role="tab"
+            type="button"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "rounded-lg px-4 py-1.5 transition-colors",
+              tab === key ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {label}
+            {count !== undefined && <span className="ml-1.5 text-xs opacity-70">{count}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5">
+        {tab === "calls" ? (
+          <List
+            query={calls}
+            empty="No conversations yet. Pick a patient and start a call."
+            render={(s: MyPatientSession) => <CallItem key={s.session_id} s={s} />}
+          />
+        ) : (
+          <List
+            query={practice}
+            empty="No practice answers yet. Each patient page has moments to practise."
+            render={(a: PracticeAttempt) => <PracticeItem key={a.id} a={a} />}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-function HistoryRow({ item }: { item: HistoryItem }) {
+function List<T>({
+  query,
+  empty,
+  render,
+}: {
+  query: { data?: T[]; error: unknown; isLoading: boolean };
+  empty: string;
+  render: (item: T) => React.ReactNode;
+}) {
+  if (query.error) return <p className="text-sm text-destructive">{errorText(query.error)}</p>;
+  if (query.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!query.data?.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return <ul className="space-y-3">{query.data.map(render)}</ul>;
+}
+
+function DeleteButton({ label, onDelete, pending }: { label: string; onDelete: () => void; pending: boolean }) {
   return (
-    <li>
-      <Link
-        href={`/history/${encodeURIComponent(item.id)}`}
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm transition-colors hover:bg-accent"
-      >
-        <span className="w-28 shrink-0 text-muted-foreground">{formatDate(item.started_at)}</span>
-        <span className="min-w-0 flex-1 font-medium">
-          {[item.company_name, item.role_title].filter(Boolean).join(" · ") || "Interview"}
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label={label}
+      title={label}
+      disabled={pending}
+      onClick={() => window.confirm(`${label}? This cannot be undone.`) && onDelete()}
+    >
+      <Trash2 className="size-4" />
+    </Button>
+  );
+}
+
+function CallItem({ s }: { s: MyPatientSession }) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => api.deletePatientSession(s.session_id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["my-patient-sessions"] }),
+  });
+  return (
+    <li className="flex items-center gap-3 rounded-2xl border bg-card p-3">
+      <Link href={`/cases/session/${s.session_id}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <PatientAvatar caseId={s.case_id} name={s.patient_name} size="md" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium hover:text-primary">{s.case_title}</span>
+          <span className="block text-sm text-muted-foreground">
+            {s.patient_name} · {formatDateTime(s.started_at)}
+          </span>
+          <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {s.duration_ms ? (
+              <span className="inline-flex items-center gap-1">
+                <Clock aria-hidden className="size-3.5" />
+                {formatDuration(s.duration_ms)}
+              </span>
+            ) : null}
+            {s.has_recording && (
+              <span className="inline-flex items-center gap-1 text-primary">
+                <Video aria-hidden className="size-3.5" />
+                Recording
+              </span>
+            )}
+            {s.shares > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Users aria-hidden className="size-3.5" />
+                Shared with {s.shares} tutor{s.shares === 1 ? "" : "s"}
+              </span>
+            )}
+            {s.end_reason === "patient_left" && <span className="text-destructive">The patient left</span>}
+            {!s.ended && <span>Not finished</span>}
+          </span>
         </span>
-        <span className="text-muted-foreground tabular-nums">{formatDuration(item.duration_ms)}</span>
-        <span className="flex gap-2 text-xs">
-          {item.has_report && <span className="rounded-full border px-2 py-0.5">Report</span>}
-          {item.has_recording && <span className="rounded-full border px-2 py-0.5">Recording</span>}
-        </span>
-        <span className="w-full text-xs text-muted-foreground sm:w-auto">
-          {item.expires_at ? `Deleted on ${formatDate(item.expires_at)}` : "Kept until you delete it"}
-        </span>
+        {s.score !== null ? (
+          <ScoreRing score={s.score} size={44} />
+        ) : (
+          <span className="text-xs text-muted-foreground">{s.ended ? "No feedback yet" : ""}</span>
+        )}
       </Link>
+      <DeleteButton label="Delete this conversation" pending={remove.isPending} onDelete={() => remove.mutate()} />
+      {remove.error && <p className="text-xs text-destructive">{errorText(remove.error)}</p>}
     </li>
   );
 }
 
-function KeepTime() {
+function PracticeItem({ a }: { a: PracticeAttempt }) {
   const queryClient = useQueryClient();
-  const settings = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
-  const change = useMutation({
-    mutationFn: (days: RetentionDays) => api.setRetention(days),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["settings"], data);
-      // Interviews past the new keep time disappear right away.
-      void queryClient.invalidateQueries({ queryKey: ["history"] });
-    },
+  const [open, setOpen] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => api.deletePracticeAttempt(a.id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["practice-attempts"] }),
   });
-  if (!settings.data) return null;
-
+  const f = a.feedback;
   return (
-    <div className="mt-6 flex flex-wrap items-end gap-4 rounded-lg border bg-card p-4 text-sm">
-      <div className="w-56">
-        <label htmlFor="keep-time" className="font-medium">
-          Keep my interviews
-        </label>
-        <Choice
-          id="keep-time"
-          value={toValue(settings.data.retention_days)}
-          onChange={(v) => change.mutate(toDays(v))}
-          options={KEEP_OPTIONS}
-          placeholder="Keep time"
-          disabled={change.isPending}
-        />
+    <li className="rounded-2xl border bg-card p-4 text-sm">
+      <div className="flex items-start gap-3">
+        <PatientAvatar caseId={a.case_id} name={a.patient_name ?? "?"} size="sm" />
+        <div className="min-w-0 flex-1">
+          <Link href={`/cases/${a.case_id}`} className="font-medium hover:text-primary">
+            {a.case_title ?? "Patient no longer available"}
+          </Link>
+          <p className="text-xs text-muted-foreground">{formatDateTime(a.created_at)}</p>
+        </div>
+        <span className="inline-flex items-center gap-1 text-sm font-medium" aria-label={`Rating ${f.rating} of 5`}>
+          <Star aria-hidden className="size-4 fill-warning text-warning" />
+          {f.rating}/5
+        </span>
+        <DeleteButton label="Delete this answer" pending={remove.isPending} onDelete={() => remove.mutate()} />
       </div>
-      <p className="max-w-md text-xs text-muted-foreground">
-        Counted from each interview&apos;s date and applies to all your interviews, including existing ones. Older
-        interviews are deleted with their report, transcript and recording.
-      </p>
-      {change.error && <p className="text-xs text-destructive">{(change.error as Error).message}</p>}
-    </div>
+      {a.situation && <p className="mt-3 italic text-muted-foreground">{a.situation}</p>}
+      {a.patient_says && (
+        <p className="mt-2 w-fit max-w-[90%] rounded-2xl rounded-bl-sm bg-coral-soft px-4 py-2">{a.patient_says}</p>
+      )}
+      <p className="ml-auto mt-2 w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-teal-soft px-4 py-2">{a.answer}</p>
+      <p className="mt-3">{f.comment}</p>
+      <Button variant="ghost" size="sm" className="mt-1 px-0" onClick={() => setOpen((v) => !v)}>
+        <MessageSquareQuote aria-hidden className="size-3.5" />
+        {open ? "Hide details" : "Show details"}
+      </Button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {f.points_met.length > 0 && <p><span className="font-medium text-success">Covered:</span> {f.points_met.join("; ")}</p>}
+          {f.points_missed.length > 0 && <p><span className="font-medium">Missed:</span> {f.points_missed.join("; ")}</p>}
+          {f.pitfalls_hit.length > 0 && <p><span className="font-medium text-destructive">Pitfalls:</span> {f.pitfalls_hit.join("; ")}</p>}
+          <p><span className="font-medium">You could say:</span> &ldquo;{f.better_response}&rdquo;</p>
+        </div>
+      )}
+      {remove.error && <p className="mt-2 text-destructive">{errorText(remove.error)}</p>}
+    </li>
   );
 }

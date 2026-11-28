@@ -1,80 +1,113 @@
-"""Prepare an empty Neo4j database (e.g. AuraDB) for the app. Idempotent.
+"""Prepare the Neo4j database for the app. Idempotent; runs on every compose start.
 
-Creates every uniqueness constraint and index the app relies on, and seeds the
-interviewer personas (interview styles) from app/graph/seed/personas.json.
-It never deletes or changes existing data.
+Creates every uniqueness constraint and index the app relies on, removes what
+is left from the interview app this was copied from, and seeds the patient
+cases (specialties, communication tasks, cases: app/graph/seed/). Existing
+cases are kept unless their seed_version went up; --reset-cases reloads every
+seed case (overwrites edits made in the app).
 
-Run from api/ against the database in .env:
-    uv run python -m scripts.setup_schema
+Run in the api container:
+    python -m scripts.setup_schema [--reset-cases]
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
-import json
-from pathlib import Path
 
 from neo4j import AsyncGraphDatabase
 
 from app.config import get_settings
-from app.services.embeddings import DIMENSIONS
+from app.graph.repositories import videos as videos_repo
+from app.graph.seed.cases_loader import seed_all
 
-# Uniqueness: also what the app's duplicate handling and id lookups rely on.
+# Uniqueness: also what the id lookups rely on.
 CONSTRAINTS = {
-    "company_name": "FOR (n:Company) REQUIRE n.name IS UNIQUE",
-    "company_name_key": "FOR (n:Company) REQUIRE n.name_key IS UNIQUE",
-    "industry_name": "FOR (n:Industry) REQUIRE n.name IS UNIQUE",
-    "role_id": "FOR (n:Role) REQUIRE n.id IS UNIQUE",
-    "project_id": "FOR (n:Project) REQUIRE n.id IS UNIQUE",
-    "interviewer_id": "FOR (n:Interviewer) REQUIRE n.id IS UNIQUE",
-    "persona_id": "FOR (n:InterviewerPersona) REQUIRE n.id IS UNIQUE",
-    "question_id": "FOR (n:Question) REQUIRE n.id IS UNIQUE",
-    "report_id": "FOR (n:Report) REQUIRE n.id IS UNIQUE",
-    "tip_id": "FOR (n:Tip) REQUIRE n.id IS UNIQUE",
     "session_id": "FOR (n:Session) REQUIRE n.id IS UNIQUE",
-    "research_job_id": "FOR (n:ResearchJob) REQUIRE n.id IS UNIQUE",
-    # App accounts: one node per Entra account; an email belongs to one account.
     "user_id": "FOR (n:User) REQUIRE n.id IS UNIQUE",
     "user_email": "FOR (n:User) REQUIRE n.email IS UNIQUE",
-    # Peer feedback on interviews, and in-app notifications.
+    "specialty_key": "FOR (n:Specialty) REQUIRE n.key IS UNIQUE",
+    "task_key": "FOR (n:CommunicationTask) REQUIRE n.key IS UNIQUE",
+    "case_id": "FOR (n:PatientCase) REQUIRE n.id IS UNIQUE",
+    "checklist_item_id": "FOR (n:ChecklistItem) REQUIRE n.id IS UNIQUE",
+    "language_code": "FOR (n:Language) REQUIRE n.code IS UNIQUE",
+    "practice_scenario_id": "FOR (n:PracticeScenario) REQUIRE n.id IS UNIQUE",
+    "practice_attempt_id": "FOR (n:PracticeAttempt) REQUIRE n.id IS UNIQUE",
+    # Shares with tutors, and in-app notifications.
     "feedback_request_id": "FOR (n:FeedbackRequest) REQUIRE n.id IS UNIQUE",
     "notification_id": "FOR (n:Notification) REQUIRE n.id IS UNIQUE",
+    "video_id": "FOR (n:Video) REQUIRE n.id IS UNIQUE",
+    "activity_entry_id": "FOR (n:ActivityEntry) REQUIRE n.id IS UNIQUE",
     # One record per cleanup run, shown in Admin → Maintenance.
     "cleanup_run_id": "FOR (n:CleanupRun) REQUIRE n.id IS UNIQUE",
 }
 
 INDEXES = {
-    # Interview history: the cleanup finds expired interviews by this.
+    # The cleanup finds expired conversations by this.
     "session_expires_at": "CREATE INDEX session_expires_at IF NOT EXISTS FOR (s:Session) ON (s.expires_at)",
-    # Similar-question search (duplicate detection, selection, borrowing).
-    "question_embedding": (
-        "CREATE VECTOR INDEX question_embedding IF NOT EXISTS FOR (q:Question) ON q.embedding "
-        f"OPTIONS {{indexConfig: {{`vector.dimensions`: {DIMENSIONS}, `vector.similarity_function`: 'cosine'}}}}"
-    ),
-    # Borrowing questions from the same job at other companies.
-    "role_family": "CREATE INDEX role_family IF NOT EXISTS FOR (r:Role) ON (r.family)",
-    # Company search (CONTAINS on the normalized name).
-    "company_name_key_text": (
-        "CREATE TEXT INDEX company_name_key_text IF NOT EXISTS FOR (c:Company) ON (c.name_key)"
-    ),
-    # Finding running/recent research jobs and the daily limit.
-    "research_job_status": "CREATE INDEX research_job_status IF NOT EXISTS FOR (j:ResearchJob) ON (j.status)",
-    # "Shared with me", the bell, and deleting with an interview look these up.
+    # A student's conversations.
+    "session_user": "CREATE INDEX session_user IF NOT EXISTS FOR (s:Session) ON (s.user_id)",
+    "practice_attempt_user": "CREATE INDEX practice_attempt_user IF NOT EXISTS FOR (a:PracticeAttempt) ON (a.user_id)",
+    # Reviews, the bell, and deleting with a conversation look these up.
     "feedback_request_reviewer": "CREATE INDEX feedback_request_reviewer IF NOT EXISTS FOR (f:FeedbackRequest) ON (f.reviewer_id)",
     "notification_user": "CREATE INDEX notification_user IF NOT EXISTS FOR (n:Notification) ON (n.user_id)",
     "notification_session": "CREATE INDEX notification_session IF NOT EXISTS FOR (n:Notification) ON (n.session_id)",
     "cleanup_run_started": "CREATE INDEX cleanup_run_started IF NOT EXISTS FOR (r:CleanupRun) ON (r.started_at)",
 }
 
-SEED_PERSONAS = Path(__file__).resolve().parents[1] / "app" / "graph" / "seed" / "personas.json"
+# Left from the interview app: constraints and indexes to drop, labels to delete.
+OLD_CONSTRAINTS = [
+    "company_name", "company_name_key", "industry_name", "role_id", "project_id", "interviewer_id",
+    "persona_id", "question_id", "report_id", "tip_id", "research_job_id",
+]
+OLD_INDEXES = ["question_embedding", "role_family", "company_name_key_text", "research_job_status"]
+OLD_LABELS = [
+    "Company", "Industry", "Role", "Project", "Interviewer", "InterviewerPersona", "Question", "Report",
+    "Tip", "ResearchJob", "Skill", "RoleFamily", "GoodToKnow",
+]
 
-# Existing personas are left as they are (they may have been edited in the database).
-UPSERT_PERSONA = """
-MERGE (p:InterviewerPersona {id: $persona.id})
-ON CREATE SET p += $persona
+# Interview sessions (no kind) with their feedback requests and notifications.
+DELETE_INTERVIEW_SESSIONS = """
+MATCH (s:Session) WHERE s.kind IS NULL OR s.kind <> 'patient'
+WITH s LIMIT 5000
+OPTIONAL MATCH (s)-[:HAS_FEEDBACK_REQUEST]->(fr:FeedbackRequest)
+OPTIONAL MATCH (n:Notification {session_id: s.id})
+DETACH DELETE fr, n, s
+RETURN count(DISTINCT s) AS n
+"""
+
+RETIRE_DEV_USER = """
+MATCH (u:User {id: 'dev-user'}) WHERE u.password_hash IS NULL AND u.status <> 'removed'
+SET u.status = 'removed', u.email = null, u.name = null, u.removed_at = datetime()
+RETURN count(u) AS n
 """
 
 
-async def main() -> None:
+async def remove_interview_data(session) -> int:
+    """Drops what the interview app left; returns how many nodes went."""
+    for name in OLD_CONSTRAINTS:
+        await session.run(f"DROP CONSTRAINT {name} IF EXISTS")
+    for name in OLD_INDEXES:
+        await session.run(f"DROP INDEX {name} IF EXISTS")
+    removed = 0
+    for label in OLD_LABELS:
+        while True:
+            record = await (
+                await session.run(f"MATCH (n:`{label}`) WITH n LIMIT 5000 DETACH DELETE n RETURN count(*) AS n")
+            ).single()
+            removed += record["n"]
+            if record["n"] < 5000:
+                break
+    while True:
+        record = await (await session.run(DELETE_INTERVIEW_SESSIONS)).single()
+        removed += record["n"]
+        if record["n"] < 5000:
+            break
+    # Per-company permission grants and video links to companies are gone with the companies.
+    await session.run("MATCH (e:ActivityEntry) WHERE e.company IS NOT NULL REMOVE e.company")
+    return removed
+
+
+async def main(reset_cases: bool = False) -> None:
     settings = get_settings()
     driver = AsyncGraphDatabase.driver(
         settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password)
@@ -89,12 +122,32 @@ async def main() -> None:
         await session.run("CALL db.awaitIndexes(120)")
         print(f"indexes ensured and online: {len(INDEXES)}")
 
-        personas = json.loads(SEED_PERSONAS.read_text(encoding="utf-8"))
-        for persona in personas:
-            await session.run(UPSERT_PERSONA, persona=persona)
-        print(f"interview styles present: {len(personas)}")
+        if removed := await remove_interview_data(session):
+            print(f"interview data removed: {removed} nodes")
+
+        # The temporary development user (before local accounts) cannot sign in;
+        # retired like a removed account so it never counts as an admin.
+        retired = await (await session.run(RETIRE_DEV_USER)).single()
+        if retired and retired["n"]:
+            print("development user retired")
+
+        # An example tip video (YouTube), added once; admins may remove it or feature another.
+        if await videos_repo.ensure_youtube_seed(
+            session, video_id="seed-youtube-S4wWClQhZaA", youtube_id="S4wWClQhZaA",
+            title="Communication Skills: A Patient-Centered Approach",
+            description="Western Michigan University Homer Stryker M.D. School of Medicine (YouTube)",
+        ):
+            print("example tip video added")
+
+        counts = await seed_all(session, force_cases=reset_cases)
+        print(
+            f"patient cases: {counts['created']} created, {counts['updated']} updated, {counts['kept']} kept "
+            f"({counts['specialties']} specialties, {counts['tasks']} communication tasks, {counts['media']} media files)"
+        )
     await driver.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Prepare the Neo4j database")
+    parser.add_argument("--reset-cases", action="store_true", help="reload every seed case, overwriting app edits")
+    asyncio.run(main(parser.parse_args().reset_cases))

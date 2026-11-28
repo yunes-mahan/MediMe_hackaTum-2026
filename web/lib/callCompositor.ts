@@ -1,5 +1,5 @@
 /**
- * Draws the call (interviewer tile + your camera, with speaking rings and names)
+ * Draws the call (patient tile + your camera, with speaking rings and names)
  * onto a hidden canvas, so it can be recorded as a video. Only the call is
  * captured, never the rest of the screen. Browser-only: nothing is uploaded.
  */
@@ -9,10 +9,14 @@ export const VIDEO_HEIGHT = 540;
 const FPS = 24;
 
 export type CallScene = {
-  interviewerName: string;
+  patientName: string;
+  /** Portrait URL of the patient; initials when null. */
+  portrait: string | null;
   /** Read every frame, so toggling camera / speaking shows up live. */
   getCameraStream: () => MediaStream | null;
-  isInterviewerSpeaking: () => boolean;
+  isPatientSpeaking: () => boolean;
+  /** The examination image the patient is showing, drawn in their tile; null otherwise. */
+  getShownImage?: () => { url: string; title: string } | null;
   isUserSpeaking: () => boolean;
 };
 
@@ -27,6 +31,8 @@ export class CallCompositor {
   private camera: HTMLVideoElement;
   private cameraStream: MediaStream | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private portrait: HTMLImageElement | null = null;
+  private shown: { url: string; img: HTMLImageElement } | null = null;
 
   constructor(private scene: CallScene) {
     this.canvas = document.createElement("canvas");
@@ -38,6 +44,11 @@ export class CallCompositor {
     this.camera = document.createElement("video");
     this.camera.muted = true;
     this.camera.playsInline = true;
+    if (scene.portrait) {
+      const img = new Image();
+      img.src = scene.portrait;
+      this.portrait = img;
+    }
   }
 
   /** Video track of the composed call. */
@@ -67,7 +78,17 @@ export class CallCompositor {
     ctx.fillStyle = "#020617"; // slate-950, like the call screen
     ctx.fillRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
 
-    this.drawAvatarTile(pad, pad, tileW, tileH, this.scene.interviewerName, this.scene.isInterviewerSpeaking());
+    const finding = this.scene.getShownImage?.() ?? null;
+    if (finding && this.shown?.url !== finding.url) {
+      const img = new Image();
+      img.src = finding.url;
+      this.shown = { url: finding.url, img };
+    }
+    if (finding && this.shown && this.shown.img.complete && this.shown.img.naturalWidth > 0) {
+      this.drawImageTile(pad, pad, tileW, tileH, this.shown.img, `${this.scene.patientName}: ${finding.title}`);
+    } else {
+      this.drawAvatarTile(pad, pad, tileW, tileH, this.scene.patientName, this.scene.isPatientSpeaking(), this.portrait);
+    }
 
     const stream = this.scene.getCameraStream();
     if (stream !== this.cameraStream) {
@@ -96,27 +117,56 @@ export class CallCompositor {
     }
   }
 
-  private drawAvatarTile(x: number, y: number, w: number, h: number, name: string, speaking: boolean) {
+  private drawAvatarTile(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    name: string,
+    speaking: boolean,
+    portrait: HTMLImageElement | null = null,
+  ) {
     const { ctx } = this;
     this.tileFrame(x, y, w, h, speaking);
     const cx = x + w / 2;
     const cy = y + h / 2 - 10;
+    const r = portrait ? 110 : 56;
     if (speaking) {
       ctx.beginPath();
-      ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(52, 211, 153, 0.35)";
       ctx.fill();
     }
-    ctx.beginPath();
-    ctx.arc(cx, cy, 56, 0, Math.PI * 2);
-    ctx.fillStyle = "#475569"; // slate-600
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "600 40px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(initials(name), cx, cy + 1);
+    if (portrait && portrait.complete && portrait.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(portrait, cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+      ctx.fillStyle = "#475569"; // slate-600
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 40px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(initials(name), cx, cy + 1);
+    }
     this.nameLabel(x, y, h, name);
+  }
+
+  private drawImageTile(x: number, y: number, w: number, h: number, img: HTMLImageElement, label: string) {
+    const { ctx } = this;
+    this.tileFrame(x, y, w, h, false);
+    // Contain-fit: the whole finding stays visible.
+    const scale = Math.min((w - 20) / img.naturalWidth, (h - 60) / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + 10 + (h - 60 - dh) / 2, dw, dh);
+    this.nameLabel(x, y, h, label);
   }
 
   private drawCameraTile(x: number, y: number, w: number, h: number, speaking: boolean) {

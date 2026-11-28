@@ -22,11 +22,10 @@ class ActivityEntryOut(BaseModel):
     at: datetime
     actor_id: str
     actor_name: str = Field(..., description='"removed account" when the person no longer has one')
-    action: str = Field(..., description="e.g. question.edit, video.remove, account.permissions")
+    action: str = Field(..., description="e.g. case.publish, video.remove, account.permissions")
     item_kind: str
     item_id: str
     item_label: str | None = None
-    company: str | None = None
     changes: dict[str, Any] | None = Field(None, description="For edits: field -> [old, new]")
 
 
@@ -40,13 +39,12 @@ class ActivityPage(BaseModel):
 @router.get("", response_model=ActivityPage)
 async def list_activity(
     actor_id: str | None = Query(None, max_length=100),
-    company: str | None = Query(None, max_length=100),
-    action: str | None = Query(None, max_length=40, description="Prefix, e.g. 'video' or 'question.delete'"),
+    action: str | None = Query(None, max_length=40, description="Prefix, e.g. 'video' or 'case.publish'"),
     page: int = Query(1, ge=1),
     session: AsyncSession = Depends(get_neo4j_session),
 ) -> ActivityPage:
     rows, total = await repo.list_entries(
-        session, actor_id=actor_id, company=company, action_prefix=action, page=page
+        session, actor_id=actor_id, action_prefix=action, page=page
     )
     return ActivityPage(
         items=[ActivityEntryOut(**{**r, "actor_name": r["actor_name"] or REMOVED}) for r in rows],

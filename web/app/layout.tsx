@@ -5,9 +5,9 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Interview Prep",
+  title: "Patient Prep",
   description:
-    "Voice-based interview preparation with company-specific questions.",
+    "Communication training with AI patients for medical students.",
 };
 
 export default function RootLayout({

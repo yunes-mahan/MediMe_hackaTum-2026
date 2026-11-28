@@ -1,4 +1,4 @@
-"""Every API endpoint needs a sign-in; only the health checks are open.
+"""Every API endpoint needs a sign-in; only the health checks, sign-in and signed file links are open.
 
 Checked by behaviour (each endpoint called without a token), because FastAPI
 keeps included routers wrapped and their dependencies are not inspectable.
@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-OPEN = {"/health", "/ready"}
+# /files: the signed link is the permission (tests/test_file_store.py).
+OPEN = {"/health", "/ready", "/files/{area}/{name}", "/auth/register", "/auth/login", "/auth/logout"}
 
 
 def test_every_endpoint_rejects_requests_without_a_token():

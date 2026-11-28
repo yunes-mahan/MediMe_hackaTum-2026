@@ -1,0 +1,7 @@
+- [x] 1.1 Practice answers stored; list and delete; cleanup and account removal
+- [x] 1.2 Call list with length, recording, shares, end reason; transcript in call info; delete a call
+- [x] 1.3 Recording saved by itself after the call
+- [x] 1.4 History page and menu; past conversation shows date and transcript
+- [x] 1.5 Tests (unit and Neo4j); live: recording saved, listed, transcript shown, delete removes the file
+- [ ] 1.6 Live with the OpenAI key: a real call and practice answer appear in History
+- [ ] 1.7 User tests; then commit

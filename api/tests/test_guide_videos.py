@@ -48,7 +48,7 @@ def test_preview_links_are_stable_within_the_hour():
 ADMIN = UserOut(id="a", email="a@x.com", name="Ada", role="admin", status="active")
 USER = UserOut(id="u", email="u@x.com", name="Uli", role="user", status="active")
 NEW_VIDEO = {
-    "title": "Interview tip video 1", "duration_s": 5.2, "width": 960, "height": 540,
+    "title": "Breaking bad news, part 1", "duration_s": 5.2, "width": 960, "height": 540,
     "size_bytes": 497661, "content_type": "video/mp4", "poster_type": "image/jpeg", "consent": True,
 }
 
@@ -57,11 +57,8 @@ NEW_VIDEO = {
 def api(monkeypatch):
     store = {}
 
-    async def create_pending(_s, *, video_id, company, **props):
-        if company == "Nowhere":
-            return False
-        store[video_id] = {"id": video_id, "company": company, "status": "pending", **props}
-        return True
+    async def create_pending(_s, *, video_id, **props):
+        store[video_id] = {"id": video_id, "status": "pending", **props}
 
     async def get(_s, video_id, ready_only=True):
         row = store.get(video_id)
@@ -104,7 +101,7 @@ def test_upload_flow_and_play(api):
     monkeypatch.setattr(router.guide_videos, "verify_video", ok)
     monkeypatch.setattr(router.guide_videos, "verify_poster", ok)
     created = c.post("/admin/videos", json=NEW_VIDEO).json()
-    assert created["video"]["headers"]["x-ms-blob-type"] == "BlockBlob"
+    assert created["video"]["headers"] == {"Content-Type": "video/mp4"}
     assert created["poster"]["url"].startswith(f"https://blob/{created['id']}-poster-")
     assert c.post(f"/videos/{created['id']}/play").status_code == 404  # not confirmed yet: hidden
     assert c.post(f"/admin/videos/{created['id']}/complete").status_code == 200
@@ -124,11 +121,11 @@ def test_rejected_upload_is_removed(api):
     assert created["id"] not in store and len(deleted) == 2
 
 
-def test_consent_company_and_admin_rules(api):
+def test_consent_and_admin_rules(api):
     c, who, _, _, _ = api
     assert c.post("/admin/videos", json={**NEW_VIDEO, "consent": False}).status_code == 422
     assert c.post("/admin/videos", json={**NEW_VIDEO, "content_type": "video/quicktime"}).status_code == 422
-    assert c.post("/admin/videos", json={**NEW_VIDEO, "company": "Nowhere"}).status_code == 404
+    assert c.post("/admin/videos", json={**NEW_VIDEO, "company": "Nowhere"}).status_code == 422  # no such field
     who["user"] = USER
     assert c.post("/admin/videos", json=NEW_VIDEO).status_code == 403
     assert c.delete("/admin/videos/x").status_code == 403
@@ -143,3 +140,46 @@ def test_database_dates_become_python_datetimes():
     row = _native({"id": "x", "title": "t", "duration_s": 5.0, "width": 960, "height": 540, "size_bytes": 1,
                    "created_at": neo4j.time.DateTime(2026, 11, 9, 12, 0, 0)})
     assert VideoAdminOut(**row, poster_url="u").created_at.year == 2026
+
+
+@pytest.mark.parametrize(("url", "expected"), [
+    ("https://www.youtube.com/watch?v=S4wWClQhZaA", "S4wWClQhZaA"),
+    ("https://youtu.be/S4wWClQhZaA?t=30", "S4wWClQhZaA"),
+    ("https://m.youtube.com/watch?v=S4wWClQhZaA&list=x", "S4wWClQhZaA"),
+    ("https://www.youtube.com/shorts/S4wWClQhZaA", "S4wWClQhZaA"),
+    ("https://www.youtube-nocookie.com/embed/S4wWClQhZaA", "S4wWClQhZaA"),
+    ("https://vimeo.com/12345", None),
+    ("https://youtube.com.evil.example/watch?v=S4wWClQhZaA", None),
+    ("https://www.youtube.com/watch?v=short", None),
+    ("not a link", None),
+])
+def test_youtube_links(url, expected):
+    assert guide_videos.youtube_id(url) == expected
+
+
+def test_add_youtube_and_feature(api, monkeypatch):
+    c, who, store, _, _ = api
+
+    async def create_youtube(_s, *, video_id, **props):
+        store[video_id] = {"id": video_id, "status": "ready", "source": "youtube", "duration_s": 0, "width": 16,
+                           "height": 9, "poster_blob": None, "video_blob": None, **props}
+
+    async def set_featured(_s, video_id, featured):
+        if video_id not in store:
+            return False
+        for row in store.values():
+            row["featured"] = False
+        store[video_id]["featured"] = featured
+        return True
+
+    monkeypatch.setattr(router.repo, "create_youtube", create_youtube)
+    monkeypatch.setattr(router.repo, "set_featured", set_featured)
+    r = c.post("/admin/videos/youtube", json={"url": "https://youtu.be/S4wWClQhZaA", "title": "Patient-centred"})
+    assert r.status_code == 201 and r.json()["youtube_id"] == "S4wWClQhZaA"
+    assert r.json()["poster_url"] == "https://i.ytimg.com/vi/S4wWClQhZaA/hqdefault.jpg"
+    vid = r.json()["id"]
+    assert c.post(f"/videos/{vid}/play").json()["url"].startswith("https://www.youtube-nocookie.com/embed/S4wWClQhZaA")
+    assert c.post(f"/admin/videos/{vid}/featured", json={"featured": True}).json()["featured"] is True
+    assert c.post("/admin/videos/youtube", json={"url": "https://vimeo.com/1", "title": "X"}).status_code == 422
+    who["user"] = USER
+    assert c.post("/admin/videos/youtube", json={"url": "https://youtu.be/S4wWClQhZaA", "title": "X"}).status_code == 403

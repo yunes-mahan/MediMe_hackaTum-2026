@@ -1,0 +1,206 @@
+{
+  "id": "demir-pseudokrupp",
+  "seed_version": 13,
+  "title": "Barking cough at night",
+  "language": "en",
+  "specialty": "paediatrie",
+  "tasks": [
+    "history-taking"
+  ],
+  "difficulty": 2,
+  "summary": "Paediatric emergency department, 2 a.m. A mother with her three-year-old son, barking cough and fever. The mother speaks little English.",
+  "student_task": "Take the history from Emir's mother (Emir is 3). She speaks Turkish and only basic English: keep it simple and check she understands.",
+  "hint": "Take the history from the mother; keep your language simple.",
+  "visit": {
+    "type": "new",
+    "reason": "Child coughs, breathes loud at night",
+    "booked_as": "Children's emergency department"
+  },
+  "findings": [
+    {
+      "id": "cough",
+      "kind": "sound",
+      "title": "Emir's cough",
+      "trigger": "the doctor asks to hear how the child coughs",
+      "file": "cough.mp3"
+    },
+    {
+      "id": "breathing",
+      "kind": "sound",
+      "title": "Emir's breathing",
+      "trigger": "the doctor asks to hear the child breathing or the noise when he breathes in",
+      "file": "breathing.mp3"
+    }
+  ],
+  "patient": {
+    "name": "Aylin Demir",
+    "age": 31,
+    "sex": "female",
+    "occupation": "Shop assistant (on parental leave)",
+    "emotional_state": "very worried, tired, afraid her child will suffocate",
+    "health_literacy": "low",
+    "speech_style": "short simple English sentences with mistakes, searches for words, does not understand long sentences or medical words; slips into single Turkish words when stressed",
+    "background": "Has lived here for three years, her husband works night shifts. Emir is her only child.",
+    "speaks_for": "her son Emir (3 years)",
+    "accent": "Turkish",
+    "accent_strength": "strong",
+    "filler_words": "some",
+    "mood_shift": "Panics when her son coughs; calms down when the doctor speaks slowly and kindly."
+  },
+  "languages": [
+    {
+      "code": "tr",
+      "proficiency": "native"
+    },
+    {
+      "code": "en",
+      "proficiency": "basic"
+    },
+    {
+      "code": "de",
+      "proficiency": "poor"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "vitals",
+      "title": "Triage (Emir, 3 years, 15 kg)",
+      "content": "Temperature 38.4 °C, respiratory rate 32/min, SpO2 96 %, pulse 130/min. Inspiratory stridor only when crying."
+    },
+    {
+      "kind": "note",
+      "title": "Triage note",
+      "content": "Mother reports cough since tonight. Communication limited, no interpreter available at the moment."
+    }
+  ],
+  "facts": [
+    {
+      "category": "symptom",
+      "text": "Emir has been coughing 'like a dog' since midnight and breathes noisily when breathing in.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "symptom",
+      "text": "Runny nose for two days, fever since yesterday evening.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "symptom",
+      "text": "He can drink and talks normally, no drooling, no trouble swallowing.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "history",
+      "text": "No previous illnesses, all vaccinations done according to his vaccination card.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "history",
+      "text": "He did not put anything in his mouth while playing; it came on slowly with the cold.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "Gave him a fever syrup two hours ago, does not know the exact name ('the red one').",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "allergy",
+      "text": "No allergies.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "family",
+      "text": "Nobody in the family has asthma.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Is afraid Emir will suffocate during the night and does not dare to go home alone.",
+      "disclosure": "after_trust"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Viral croup (laryngotracheitis), mild to moderate",
+    "differentials": [
+      "Epiglottitis (unlikely: vaccinated, no drooling)",
+      "Inhaled foreign body",
+      "Bacterial tracheitis",
+      "Asthma attack"
+    ],
+    "key_facts": [
+      "Barking cough and inspiratory stridor at night",
+      "Preceding upper respiratory infection",
+      "Fever",
+      "No drooling, can drink",
+      "Fully vaccinated",
+      "No sign of a foreign body",
+      "Fever syrup two hours ago"
+    ],
+    "management": "Stay calm, keep the child calm. Single oral dose of dexamethasone 0.15 mg/kg. For stridor at rest, nebulised adrenaline and observation. Discharge when there is no stridor at rest; explain warning signs to the parent (breathing difficulty at rest, chest pulling in, paleness, drooling: come back at once). Use an interpreter or a telephone interpreter if possible.",
+    "communication_steps": [
+      "Short simple sentences",
+      "Actively check understanding",
+      "Offer an interpreter",
+      "Address the mother's fear",
+      "Explain warning signs simply"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "simple-language",
+      "weight": 3,
+      "text_en": "Adapts language: short sentences, no jargon, checks understanding",
+      "text_de": "Passt die Sprache an: kurze Sätze, keine Fachwörter, prüft Verständnis"
+    },
+    {
+      "id": "interpreter",
+      "weight": 1,
+      "text_en": "Offers or asks for an interpreter",
+      "text_de": "Bietet einen Dolmetscher an oder fragt danach"
+    },
+    {
+      "id": "red-flags-airway",
+      "weight": 2,
+      "text_en": "Asks about drooling, swallowing, foreign body and vaccinations",
+      "text_de": "Fragt nach Sabbern, Schlucken, Fremdkörper und Impfungen"
+    }
+  ],
+  "simulation": {
+    "voice": "shimmer",
+    "speed": 0.95,
+    "disclosure_strictness": "normal",
+    "opening_line": "Hello, doctor. My son... he cough so strange. Please, help.",
+    "time_limit_minutes": 12
+  },
+  "scenarios": [
+    {
+      "id": "simple",
+      "situation": "The mother looks at you, unsure, after you asked a long question.",
+      "patient_says": "Sorry... I not understand. Please, slow.",
+      "good_points": [
+        "Apologises briefly and slows down",
+        "Asks one short simple question",
+        "Offers an interpreter or telephone interpreter"
+      ],
+      "pitfalls": [
+        "Repeating the same question louder",
+        "Using medical words"
+      ]
+    },
+    {
+      "id": "fear",
+      "situation": "While you examine the child.",
+      "patient_says": "He die? He cannot breathe... please!",
+      "good_points": [
+        "Stays calm and speaks simply",
+        "Names the fear and reassures honestly (he is getting air, you are looking after him now)",
+        "Explains in one sentence what happens next"
+      ],
+      "pitfalls": [
+        "A long medical explanation",
+        "Passing over her fear"
+      ]
+    }
+  ]
+}

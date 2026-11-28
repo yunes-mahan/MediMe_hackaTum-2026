@@ -34,10 +34,10 @@ class Session:
 
 def test_list_maps_dates_and_changes():
     row = {"id": "e1", "at": neo4j.time.DateTime(2026, 11, 10, 9, 0, 0), "actor_id": "a", "actor_name": None,
-           "action": "question.edit", "item_kind": "question", "item_id": "q1", "item_label": "Was ist DAX?",
-           "company": "Volkswagen", "changes_json": json.dumps({"type": ["technical", "case"]})}
-    rows, total = asyncio.run(activity.list_entries(Session([{"n": 1}], [row]), company="Volkswagen"))
-    assert total == 1 and rows[0]["changes"] == {"type": ["technical", "case"]}
+           "action": "case.simulation", "item_kind": "case", "item_id": "c1", "item_label": "Bellender Husten",
+           "changes_json": json.dumps({"voice": ["alloy", "coral"]})}
+    rows, total = asyncio.run(activity.list_entries(Session([{"n": 1}], [row]), action_prefix="case"))
+    assert total == 1 and rows[0]["changes"] == {"voice": ["alloy", "coral"]}
     assert rows[0]["at"].year == 2026 and rows[0]["actor_name"] is None  # router shows "removed account"
 
 

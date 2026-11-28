@@ -1,27 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { useMsal } from "@azure/msal-react";
-import { api, ApiError } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { adminLink } from "@/lib/admin-tabs";
 
-/** Header: who is signed in, admin link, sign out. Shows why if the API refuses the sign-in. */
-export function UserMenu() {
-  const { instance, accounts } = useMsal();
-  const me = useQuery({
-    queryKey: ["me"],
-    queryFn: api.me,
-    // Signed out (e.g. on /welcome): asking would start a sign-in by itself.
-    enabled: accounts.length > 0,
-    staleTime: 60_000,
-    retry: false,
-  });
+const ROLE_LABEL = { student: "Student", tutor: "Tutor", admin: "Admin" } as const;
 
-  if (accounts.length === 0) return null;
+/** Header: who is signed in, admin link, account, sign out. Nothing when signed out. */
+export function UserMenu() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000, retry: false });
+  if (!me.data) return null;
   // Named after what this person may open (e.g. "Videos" for a video editor).
   const admin = adminLink(me.data);
-  const signOut = () => void instance.logoutRedirect();
+  const signOut = async () => {
+    await api.logout().catch(() => undefined);
+    queryClient.clear();
+    router.replace("/login");
+  };
 
   return (
     <div className="flex items-center gap-4 text-sm">
@@ -30,16 +29,10 @@ export function UserMenu() {
           {admin.label}
         </Link>
       )}
-      {me.error ? (
-        <span className="max-w-64 truncate text-destructive" title={(me.error as Error).message}>
-          {me.error instanceof ApiError && me.error.status === 403
-            ? "Your account has no access. Ask an admin."
-            : "Could not load your account. Try again later."}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">{me.data?.name ?? accounts[0].name ?? accounts[0].username}</span>
-      )}
-      <button type="button" onClick={signOut} className="text-muted-foreground transition-colors hover:text-foreground">
+      <Link href="/account" className="text-muted-foreground transition-colors hover:text-foreground" title={ROLE_LABEL[me.data.role]}>
+        {me.data.name}
+      </Link>
+      <button type="button" onClick={() => void signOut()} className="text-muted-foreground transition-colors hover:text-foreground">
         Sign out
       </button>
     </div>

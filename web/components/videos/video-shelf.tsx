@@ -6,21 +6,19 @@ import { Plus } from "lucide-react";
 import { api, type Video } from "@/lib/api";
 import { can } from "@/lib/permissions";
 import { DeleteButton, errorText } from "@/components/admin/shared";
-import { AddVideo } from "@/components/videos/add-video";
+import { AddVideo, AddYouTube } from "@/components/videos/add-video";
 import { VideoCard } from "@/components/videos/video-card";
 
 /**
- * Tip videos for one company (or the general ones when company is null).
- * People who may add videos here get a +, those who may remove them a Remove
- * button; for everyone else it shows nothing when there are none.
+ * Tip videos. People who may add videos get a +, those who may remove them a
+ * Remove button; for everyone else it shows nothing when there are none.
  */
-export function VideoShelf({ company, title }: { company: string | null; title?: string }) {
+export function VideoShelf({ title }: { title?: string }) {
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000 });
-  const videos = useQuery({ queryKey: ["videos", company], queryFn: () => api.listVideos(company) });
-  const [adding, setAdding] = useState(false);
-  // A general video (company null) needs the permission for all companies.
-  const mayAdd = can(me.data, "videos.add", company);
-  const mayRemove = can(me.data, "videos.remove", company);
+  const videos = useQuery({ queryKey: ["videos", "all"], queryFn: api.listVideos });
+  const [adding, setAdding] = useState<"upload" | "youtube" | null>(null);
+  const mayAdd = can(me.data, "videos.add");
+  const mayRemove = can(me.data, "videos.remove");
   const items = videos.data ?? [];
   if (!items.length && !mayAdd) return null;
 
@@ -32,16 +30,18 @@ export function VideoShelf({ company, title }: { company: string | null; title?:
           <VideoCard key={v.id} video={v} actions={mayRemove ? <RemoveVideo video={v} /> : undefined} />
         ))}
         {mayAdd && !adding && (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="flex aspect-video items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground hover:text-foreground"
-          >
-            <Plus className="size-4" /> Add a video{company ? ` about ${company}` : ""}
-          </button>
+          <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-sm text-muted-foreground">
+            <button type="button" onClick={() => setAdding("upload")} className="flex items-center gap-2 hover:text-foreground">
+              <Plus className="size-4" /> Upload a video
+            </button>
+            <button type="button" onClick={() => setAdding("youtube")} className="flex items-center gap-2 hover:text-foreground">
+              <Plus className="size-4" /> Add a YouTube link
+            </button>
+          </div>
         )}
       </div>
-      {adding && <AddVideo company={company} onClose={() => setAdding(false)} />}
+      {adding === "upload" && <AddVideo onClose={() => setAdding(null)} />}
+      {adding === "youtube" && <AddYouTube onClose={() => setAdding(null)} />}
     </section>
   );
 }

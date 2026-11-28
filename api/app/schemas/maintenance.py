@@ -27,15 +27,3 @@ class CleanupStatus(BaseModel):
     last_success_at: datetime | None = None
     # A successful run is expected at least nightly.
     overdue: bool = Field(..., description="No successful run in the last 48 hours")
-
-
-class GraphCertificateStatus(BaseModel):
-    """The certificate the API signs in to Microsoft Graph with (invitations, account changes)."""
-
-    ok: bool = Field(..., description="Graph sign-in works right now")
-    thumbprint: str | None = Field(None, description="SHA-1 of the version in use, as shown in the Entra portal")
-    expires_on: datetime | None = None
-    renewal_waiting: bool = Field(False, description="A renewed version exists but is not uploaded to the app registration")
-    renewal_thumbprint: str | None = None
-    warning: str | None = None
-    error: str | None = Field(None, description="Why sign-in fails; never holds a token")

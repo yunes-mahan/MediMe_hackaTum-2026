@@ -32,9 +32,18 @@ export function VideoCard({ video, actions }: { video: Video; actions?: React.Re
   };
 
   return (
-    <figure className="overflow-hidden rounded-lg border bg-card">
+    <figure className="overflow-hidden rounded-2xl border bg-card">
       <div className="relative aspect-video bg-muted">
-        {src ? (
+        {src && video.source === "youtube" ? (
+          <iframe
+            src={src}
+            title={video.title}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="size-full bg-black"
+          />
+        ) : src ? (
           <video src={src} poster={video.poster_url} controls autoPlay preload="metadata" className="size-full bg-black" />
         ) : (
           <button
@@ -50,7 +59,7 @@ export function VideoCard({ video, actions }: { video: Video; actions?: React.Re
               {loading ? <Loader2 className="size-6 animate-spin" /> : <Play className="ml-0.5 size-6" />}
             </span>
             <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
-              {duration(video.duration_s)}
+              {video.source === "youtube" ? "YouTube" : duration(video.duration_s)}
             </span>
           </button>
         )}

@@ -15,15 +15,13 @@ type Status = "idle" | "connecting" | "listening" | "finishing" | "error";
 const FINISH_TIMEOUT_MS = 4_000;
 
 export function useDictation({
-  roleId,
-  projectId,
+  caseId = null,
   onFinal,
   onFinished,
   record = false,
 }: {
-  /** Gives the transcriber the role's vocabulary; null when recording notes before a role is picked. */
-  roleId: string | null;
-  projectId: string | null;
+  /** Patient case being practised: gives the transcriber medical context. */
+  caseId?: string | null;
   /** Called with each finished segment, in the order it was spoken. */
   onFinal: (text: string) => void;
   /** Called once after Stop, when every segment has been delivered. */
@@ -130,7 +128,7 @@ export function useDictation({
       interimRef.current.clear();
       setStatus("connecting");
 
-      const token = await api.transcriptionToken(roleId, projectId);
+      const token = await api.transcriptionToken(caseId);
 
       const pc = new RTCPeerConnection();
       pcRef.current = pc;
@@ -233,8 +231,7 @@ export function useDictation({
       close();
     }
   }, [
-    roleId,
-    projectId,
+    caseId,
     record,
     close,
     clearRecording,

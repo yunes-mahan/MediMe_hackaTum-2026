@@ -1,8 +1,8 @@
 /**
  * Ordered transcript built from Realtime API conversation items.
  *
- * The candidate's transcription arrives asynchronously, often after the
- * interviewer has started the next turn. Lines are therefore keyed by the
+ * The student's transcription arrives asynchronously, often after the
+ * patient has started the next turn. Lines are therefore keyed by the
  * Realtime `item_id` and positioned by the server's `previous_item_id`,
  * not by arrival order.
  */
@@ -16,7 +16,7 @@ export type TranscriptLine = {
   text: string;
   /** True once the final text for this turn has arrived. */
   done: boolean;
-  /** Interviewer was cut off by the candidate partway through speaking. */
+  /** The patient was cut off by the student partway through speaking. */
   interrupted: boolean;
   /** Milliseconds since the call connected. Null until known. */
   startedAtMs: number | null;
@@ -81,7 +81,7 @@ export function appendText(
   return patchLine(lines, id, role, { text: (existing?.text ?? "") + delta });
 }
 
-/** Drop a line, e.g. an interviewer reply cancelled before any audio played. */
+/** Drop a line, e.g. a patient reply cancelled before any audio played. */
 export function removeLine(
   lines: TranscriptLine[],
   id: string,

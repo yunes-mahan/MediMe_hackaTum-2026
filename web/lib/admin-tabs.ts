@@ -1,20 +1,15 @@
 import type { Permission } from "@/lib/api";
 import { canAny } from "@/lib/permissions";
 
-const KNOWLEDGE: Permission[] = ["knowledge.edit", "knowledge.delete"];
 const VIDEOS: Permission[] = ["videos.add", "videos.remove"];
 
-// Each tab is shown to whoever has one of its permissions (for any company).
+// Each tab is shown to whoever has one of its permissions.
 export const ADMIN_TABS: { href: string; label: string; needs: Permission[] }[] = [
-  { href: "/admin", label: "Overview", needs: KNOWLEDGE },
-  { href: "/admin/questions", label: "Questions", needs: KNOWLEDGE },
-  { href: "/admin/companies", label: "Companies & roles", needs: KNOWLEDGE },
-  { href: "/admin/interviewers", label: "Interviewers", needs: KNOWLEDGE },
-  { href: "/admin/good-to-know", label: "Good to know", needs: KNOWLEDGE },
+  { href: "/admin/cases", label: "Patients", needs: ["knowledge.edit"] },
   { href: "/admin/videos", label: "Videos", needs: VIDEOS },
-  { href: "/admin/graph", label: "Graph", needs: KNOWLEDGE },
   { href: "/admin/users", label: "Accounts", needs: ["accounts.manage"] },
   { href: "/admin/activity", label: "Activity", needs: ["accounts.manage"] },
+  { href: "/admin/ai-key", label: "AI key", needs: ["maintenance"] },
   { href: "/admin/maintenance", label: "Maintenance", needs: ["maintenance"] },
 ];
 

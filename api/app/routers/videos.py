@@ -1,18 +1,20 @@
-"""Interview tip videos: everyone signed in watches, admins add and remove."""
+"""Tip videos: everyone signed in watches; admins (or people with the video permissions) add and remove."""
 from __future__ import annotations
 
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from neo4j import AsyncSession
 
-from app.auth import current_user, ensure, require_any
+from app.auth import require, require_any
 from app.graph.driver import get_neo4j_session
-from app.graph.repositories import activity, ownership
+from app.graph.repositories import activity
 from app.graph.repositories import videos as repo
 from app.schemas.user import UserOut
 from app.schemas.videos import (
+    FeaturedIn,
+    YouTubeIn,
     PlayOut,
     PosterCompleteIn,
     PosterReplaceIn,
@@ -28,29 +30,27 @@ from app.services import guide_videos
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/videos", tags=["videos"])
-# Each endpoint checks Add or Remove videos for the video's company (general
-# videos need the permission for all companies).
+# Each endpoint declares the permission it needs: Add videos or Remove videos.
 admin_router = APIRouter(prefix="/admin/videos", tags=["videos"])
 VIDEO_PERMISSIONS = ("videos.add", "videos.remove")
-
-
-async def _company(session: AsyncSession, user: UserOut, permission: str, video_id: str) -> str | None:
-    try:
-        company = await ownership.company_of(session, "video", video_id)
-    except ownership.NotFound:
-        raise _not_found() from None
-    ensure(user, permission, company)
-    return company
 
 _EXT = {"image/jpeg": "jpg", "image/png": "png"}
 
 
 def _target(url: str, content_type: str) -> UploadTarget:
-    return UploadTarget(url=url, headers={"x-ms-blob-type": "BlockBlob", "Content-Type": content_type})
+    return UploadTarget(url=url, headers={"Content-Type": content_type})
 
 
 async def _out(row: dict, model=VideoOut):
+    if row.get("source") == "youtube":
+        return model(**{**row, "size_bytes": row.get("size_bytes") or 0},
+                     poster_url=guide_videos.youtube_poster(row["youtube_id"]))
     return model(**row, poster_url=await guide_videos.poster_link(row["poster_blob"]))
+
+
+def youtube_embed(youtube_id: str) -> str:
+    """Privacy-enhanced embed: YouTube sets no cookies until the video plays."""
+    return f"https://www.youtube-nocookie.com/embed/{youtube_id}?autoplay=1&rel=0"
 
 
 def _not_found() -> HTTPException:
@@ -58,12 +58,9 @@ def _not_found() -> HTTPException:
 
 
 @router.get("", response_model=list[VideoOut])
-async def list_videos(
-    company: str | None = Query(None, max_length=100, description="Company videos; leave out for general ones"),
-    session: AsyncSession = Depends(get_neo4j_session),
-) -> list[VideoOut]:
+async def list_videos(session: AsyncSession = Depends(get_neo4j_session)) -> list[VideoOut]:
     """Preview images and titles only: the video itself loads after Play."""
-    return [await _out(row) for row in await repo.list_videos(session, company)]
+    return [await _out(row) for row in await repo.list_videos(session)]
 
 
 @router.post("/{video_id}/play", response_model=PlayOut)
@@ -71,6 +68,8 @@ async def play(video_id: str, session: AsyncSession = Depends(get_neo4j_session)
     row = await repo.get(session, video_id)
     if row is None:
         raise _not_found()
+    if row.get("source") == "youtube":
+        return PlayOut(url=youtube_embed(row["youtube_id"]))
     return PlayOut(url=await guide_videos.play_link(row["video_blob"]))
 
 
@@ -81,26 +80,22 @@ async def play(video_id: str, session: AsyncSession = Depends(get_neo4j_session)
 async def list_all(
     session: AsyncSession = Depends(get_neo4j_session), user: UserOut = Depends(require_any(*VIDEO_PERMISSIONS))
 ) -> list[VideoAdminOut]:
-    allowed = user.companies(*VIDEO_PERMISSIONS)
-    rows = [r for r in await repo.list_all(session) if allowed is None or r["company"] in allowed]
-    return [await _out(row, VideoAdminOut) for row in rows]
+    return [await _out(row, VideoAdminOut) for row in await repo.list_videos(session)]
 
 
 @admin_router.post("", status_code=201, response_model=VideoCreated)
 async def create(
     body: VideoCreateIn,
     session: AsyncSession = Depends(get_neo4j_session),
-    admin: UserOut = Depends(current_user),
+    admin: UserOut = Depends(require("videos.add")),
 ) -> VideoCreated:
     """Step 1: a hidden entry and two upload links (video and preview image)."""
-    ensure(admin, "videos.add", body.company)
     video_id = str(uuid.uuid4())
     video_blob = guide_videos.video_blob(video_id)
     poster_blob = guide_videos.poster_blob(video_id, _EXT[body.poster_type])
-    created = await repo.create_pending(
+    await repo.create_pending(
         session,
         video_id=video_id,
-        company=body.company,
         title=body.title,
         description=body.description,
         duration_s=body.duration_s,
@@ -112,8 +107,6 @@ async def create(
         uploaded_by=admin.id,
         consent_confirmed_by=admin.id,
     )
-    if not created:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Company '{body.company}' not found")
     return VideoCreated(
         id=video_id,
         video=_target(await guide_videos.upload_link(video_blob), body.content_type),
@@ -121,12 +114,47 @@ async def create(
     )
 
 
+@admin_router.post("/youtube", status_code=201, response_model=VideoAdminOut)
+async def add_youtube(
+    body: YouTubeIn,
+    session: AsyncSession = Depends(get_neo4j_session),
+    admin: UserOut = Depends(require("videos.add")),
+) -> VideoAdminOut:
+    """A YouTube video by link: nothing is uploaded; it plays in a privacy-enhanced embed."""
+    yt = guide_videos.youtube_id(body.url)
+    if yt is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This is not a YouTube video link.")
+    video_id = str(uuid.uuid4())
+    await repo.create_youtube(session, video_id=video_id, youtube_id=yt, title=body.title,
+                              description=body.description, uploaded_by=admin.id)
+    await activity.record(session, actor_id=admin.id, action="video.add", item_kind="video", item_id=video_id,
+                          item_label=body.title)
+    return await _out(await repo.get(session, video_id), VideoAdminOut)
+
+
+@admin_router.post("/{video_id}/featured", response_model=VideoAdminOut)
+async def set_featured(
+    video_id: str,
+    body: FeaturedIn,
+    session: AsyncSession = Depends(get_neo4j_session),
+    admin: UserOut = Depends(require("videos.add")),
+) -> VideoAdminOut:
+    """Show this video in Start here on the home page (at most one), or stop showing it."""
+    if not await repo.set_featured(session, video_id, body.featured):
+        raise _not_found()
+    row = await repo.get(session, video_id)
+    await activity.record(session, actor_id=admin.id, action="video.featured" if body.featured else "video.unfeatured",
+                          item_kind="video", item_id=video_id, item_label=row["title"])
+    return await _out(row, VideoAdminOut)
+
+
 @admin_router.post("/{video_id}/complete", response_model=VideoAdminOut)
 async def complete(
-    video_id: str, session: AsyncSession = Depends(get_neo4j_session), admin: UserOut = Depends(current_user)
+    video_id: str,
+    session: AsyncSession = Depends(get_neo4j_session),
+    admin: UserOut = Depends(require("videos.add")),
 ) -> VideoAdminOut:
     """Step 2: check both files; only then is the video shown. A rejected upload is removed."""
-    company = await _company(session, admin, "videos.add", video_id)
     row = await repo.get(session, video_id, ready_only=False)
     if row is None:
         raise _not_found()
@@ -140,7 +168,7 @@ async def complete(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     await repo.mark_ready(session, video_id)
     await activity.record(session, actor_id=admin.id, action="video.add", item_kind="video", item_id=video_id,
-                          item_label=row["title"], company=company)
+                          item_label=row["title"])
     return await _out(await repo.get(session, video_id), VideoAdminOut)
 
 
@@ -149,10 +177,9 @@ async def poster_upload(
     video_id: str,
     body: PosterReplaceIn,
     session: AsyncSession = Depends(get_neo4j_session),
-    admin: UserOut = Depends(current_user),
+    admin: UserOut = Depends(require("videos.remove")),
 ) -> PosterUpload:
     """A new preview image (under a new name, see guide_videos.poster_blob)."""
-    await _company(session, admin, "videos.remove", video_id)
     if await repo.get(session, video_id) is None:
         raise _not_found()
     blob = guide_videos.poster_blob(video_id, _EXT[body.poster_type])
@@ -164,9 +191,8 @@ async def poster_complete(
     video_id: str,
     body: PosterCompleteIn,
     session: AsyncSession = Depends(get_neo4j_session),
-    admin: UserOut = Depends(current_user),
+    admin: UserOut = Depends(require("videos.remove")),
 ) -> VideoAdminOut:
-    company = await _company(session, admin, "videos.remove", video_id)
     if not body.poster_blob.startswith(f"{video_id}-poster-") or await repo.get(session, video_id) is None:
         raise _not_found()
     try:
@@ -174,20 +200,20 @@ async def poster_complete(
     except guide_videos.VideoRejected as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     await guide_videos.delete(await repo.set_poster(session, video_id, body.poster_blob, admin.id))
-    await activity.record(session, actor_id=admin.id, action="video.poster", item_kind="video", item_id=video_id,
-                          company=company)
+    await activity.record(session, actor_id=admin.id, action="video.poster", item_kind="video", item_id=video_id)
     return await _out(await repo.get(session, video_id), VideoAdminOut)
 
 
 @admin_router.delete("/{video_id}", status_code=204)
 async def delete(
-    video_id: str, session: AsyncSession = Depends(get_neo4j_session), admin: UserOut = Depends(current_user)
+    video_id: str,
+    session: AsyncSession = Depends(get_neo4j_session),
+    admin: UserOut = Depends(require("videos.remove")),
 ) -> None:
-    company = await _company(session, admin, "videos.remove", video_id)
     row = await repo.delete(session, video_id)
     if row is None:
         raise _not_found()
     await guide_videos.delete(row["video_blob"])
     await guide_videos.delete(row["poster_blob"])
     await activity.record(session, actor_id=admin.id, action="video.remove", item_kind="video", item_id=video_id,
-                          item_label=row["title"], company=company)
+                          item_label=row["title"])

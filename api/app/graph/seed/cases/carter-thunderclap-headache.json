@@ -1,0 +1,184 @@
+{
+  "id": "carter-thunderclap-headache",
+  "title": "Worst headache of my life",
+  "language": "en",
+  "specialty": "notfall",
+  "tasks": [
+    "history-taking"
+  ],
+  "difficulty": 2,
+  "summary": "Emergency department in Munich. 34-year-old British tourist with a sudden, severe headache. She speaks almost no German.",
+  "student_task": "Take a focused history from Ms Carter in English. Identify red flags, keep her calm and explain what happens next.",
+  "hint": "Take a focused history and look for red flags.",
+  "visit": {
+    "type": "new",
+    "reason": "Sudden, very bad headache",
+    "booked_as": "Emergency department"
+  },
+  "patient": {
+    "name": "Emily Carter",
+    "age": 34,
+    "sex": "female",
+    "occupation": "Marketing manager",
+    "emotional_state": "frightened, in pain, embarrassed about not speaking German, worried about her travel plans",
+    "health_literacy": "medium",
+    "speech_style": "British English, speaks quickly when anxious, winces with pain, asks the doctor to speak quietly",
+    "background": "On holiday in Munich with a friend, flying home in three days. Lives in Manchester.",
+    "accent": "Mancunian",
+    "accent_strength": "light",
+    "filler_words": "some",
+    "mood_shift": "Gets more anxious when the pain spikes; calmer when someone explains what happens next."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    },
+    {
+      "code": "de",
+      "proficiency": "poor"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "vitals",
+      "title": "Triage",
+      "content": "BP 168/96 mmHg, HR 92/min, SpO2 98 %, temp 36.9 °C, GCS 15. Pain 9/10."
+    },
+    {
+      "kind": "note",
+      "title": "Triage note",
+      "content": "English-speaking tourist, sudden headache about 2 hours ago. Manchester triage: orange."
+    }
+  ],
+  "facts": [
+    {
+      "category": "symptom",
+      "text": "About two hours ago, while lifting her suitcase, a sudden explosive headache at the back of her head, 'like being hit with a bat'. It was at its worst within a minute.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "symptom",
+      "text": "Vomited twice since then. Her neck feels stiff and light hurts her eyes.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "symptom",
+      "text": "No weakness, no numbness, no problems speaking. Did not lose consciousness but felt 'dazed' for a moment.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "history",
+      "text": "Gets occasional migraines, but those build up slowly and feel completely different.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "Takes the combined pill. Took two paracetamol an hour ago, no effect.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "allergy",
+      "text": "Allergic to penicillin (rash).",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "family",
+      "text": "Her mother had a 'bleed in the brain' at 50 and survived.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Smokes about five cigarettes a day. Drank two glasses of wine last night.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Is scared it is something like what happened to her mother.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to know if she will be able to fly home on Friday and whether her travel insurance covers this.",
+      "disclosure": "volunteered"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Suspected subarachnoid haemorrhage (thunderclap headache)",
+    "differentials": [
+      "Migraine (different pattern)",
+      "Reversible cerebral vasoconstriction syndrome",
+      "Meningitis (no fever)",
+      "Hypertensive crisis",
+      "Cervical artery dissection"
+    ],
+    "key_facts": [
+      "Sudden onset, maximal within a minute, during exertion",
+      "Different from usual migraines",
+      "Vomiting, neck stiffness, photophobia",
+      "No focal deficits",
+      "Mother had a brain haemorrhage",
+      "Smoker",
+      "Penicillin allergy"
+    ],
+    "management": "Immediate non-contrast CT head; if negative and within guideline window consider CT angiography or lumbar puncture. Analgesia and antiemetic, blood pressure control, neurology/neurosurgery involvement. Explain honestly that a bleed must be ruled out, that she should not fly until cleared, and offer an interpreter for staff communication if needed.",
+    "communication_steps": [
+      "Acknowledge pain and fear",
+      "Focused red-flag questions",
+      "Explain urgency without causing panic",
+      "Address flying and insurance concerns honestly"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "thunderclap",
+      "weight": 3,
+      "text_en": "Asks about the speed of onset and whether this is the worst or a new kind of headache",
+      "text_de": "Fragt nach der Geschwindigkeit des Beginns und ob es der schlimmste oder ein neuartiger Kopfschmerz ist"
+    },
+    {
+      "id": "neuro-red-flags",
+      "weight": 2,
+      "text_en": "Asks about neck stiffness, vomiting, loss of consciousness and neurological deficits",
+      "text_de": "Fragt nach Nackensteife, Erbrechen, Bewusstlosigkeit und neurologischen Ausfällen"
+    }
+  ],
+  "simulation": {
+    "voice": "sage",
+    "speed": 1.05,
+    "disclosure_strictness": "normal",
+    "opening_line": "Hello, sorry, do you speak English? My head is absolutely killing me.",
+    "time_limit_minutes": 10
+  },
+  "scenarios": [
+    {
+      "id": "onset",
+      "situation": "She has said her head hurts badly.",
+      "patient_says": "It's just the worst headache I've ever had. I've had migraines, but not like this.",
+      "good_points": [
+        "Acknowledges the pain briefly",
+        "Asks how fast it started (seconds, minutes, hours)",
+        "Asks what she was doing at the time"
+      ],
+      "pitfalls": [
+        "Assuming it is a migraine",
+        "Long list of closed questions before acknowledging the pain"
+      ]
+    },
+    {
+      "id": "flight",
+      "situation": "You have explained that she needs a CT scan now.",
+      "patient_says": "Do I really need a scan? I'm flying home on Friday and I really can't miss that flight.",
+      "good_points": [
+        "Shows understanding for the travel worry",
+        "Explains honestly and calmly why the scan is needed now",
+        "Says that flying is a question for after the results"
+      ],
+      "pitfalls": [
+        "Promising she can fly",
+        "Frightening her with worst-case details"
+      ]
+    }
+  ],
+  "seed_version": 13
+}

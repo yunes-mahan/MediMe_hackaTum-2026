@@ -2,25 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FeedbackNavLink } from "@/components/layout/feedback-nav-link";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-// In the order people use the app: learn, practise, interview, look back, give back.
+// Patients first: that is where practice, calls and progress live.
 const NAV = [
-  { href: "/tips", label: "Tips" },
-  { href: "/practice", label: "Practice" },
-  { href: "/interview", label: "Live Interview" },
-  { href: "/progress", label: "Progress" },
+  { href: "/cases", label: "Patients" },
   { href: "/history", label: "History" },
-  { href: "/contribute", label: "Contribute" },
+  { href: "/tips", label: "Tips" },
 ];
 
 /** Main menu; the current section is marked (also for its sub-pages). */
 export function MainNav() {
   const pathname = usePathname();
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000, retry: false });
+  // Tutors and admins review conversations students share with them.
+  const items = !me.data
+    ? []
+    : me.data.role !== "student"
+      ? [...NAV.slice(0, 2), { href: "/reviews", label: "Reviews" }, ...NAV.slice(2)]
+      : NAV;
   return (
     <nav aria-label="Main" className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
-      {NAV.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
@@ -38,9 +43,6 @@ export function MainNav() {
           </Link>
         );
       })}
-      <span className="shrink-0 px-2.5 py-1.5">
-        <FeedbackNavLink />
-      </span>
     </nav>
   );
 }

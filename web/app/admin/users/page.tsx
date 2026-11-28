@@ -2,17 +2,27 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, type AppUser, type Grants } from "@/lib/api";
+import { api, ApiError, type AccountRole, type AppUser, type Grants, type OneTimePassword } from "@/lib/api";
 import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
-import { Field, TextInput } from "@/components/contribute/fields";
+import { Field, TextInput } from "@/components/form/fields";
 import { PermissionEditor, permissionSummary } from "@/components/admin/permission-editor";
 
-const NO_GRANTS: Grants = { permissions: [], company_permissions: {} };
+const NO_GRANTS: Grants = { permissions: [] };
 
-function useCompanyNames(): string[] {
-  const companies = useQuery({ queryKey: ["companies"], queryFn: api.listCompanies });
-  return (companies.data ?? []).map((c) => c.name);
+
+const ROLE_LABEL: Record<AccountRole, string> = { student: "Student", tutor: "Tutor", admin: "Admin" };
+const ROLES: AccountRole[] = ["student", "tutor", "admin"];
+
+/** The one-time password, shown once, for the admin to hand over. */
+function PasswordNotice({ result }: { result: OneTimePassword }) {
+  return (
+    <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+      One-time password for {result.user.email}: <code className="font-mono font-semibold select-all">{result.password}</code>
+      <br />
+      Give it to them now; it is not shown again. They choose their own after signing in.
+    </p>
+  );
 }
 
 const STATUS_LABEL: Record<AppUser["status"], string> = {
@@ -73,7 +83,7 @@ function Page({ children }: { children: React.ReactNode }) {
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Accounts</h1>
       <p className="mt-2 text-muted-foreground">
-        Only people you add here can sign in. They get an email to set their own password.
+        People register themselves, or you add them here with a one-time password. Admins have every permission.
       </p>
       <div className="mt-8">{children}</div>
     </div>
@@ -84,13 +94,14 @@ function AddAccount() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [role, setRole] = useState<AccountRole>("student");
   const [grants, setGrants] = useState<Grants>(NO_GRANTS);
-  const companies = useCompanyNames();
   const add = useMutation({
-    mutationFn: () => api.addAccount({ name: name.trim(), email: email.trim(), ...grants }),
+    mutationFn: () => api.addAccount({ name: name.trim(), email: email.trim(), role, ...grants }),
     onSuccess: () => {
       setName("");
       setEmail("");
+      setRole("student");
       setGrants(NO_GRANTS);
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
     },
@@ -116,40 +127,53 @@ function AddAccount() {
           )}
         </Field>
       </div>
-      <div>
-        <p className="mb-2 text-sm font-medium">Permissions</p>
-        <PermissionEditor value={grants} onChange={setGrants} companies={companies} />
-      </div>
+      <RolePicker value={role} onChange={setRole} />
+      {role !== "admin" && (
+        <div>
+          <p className="mb-2 text-sm font-medium">Extra permissions</p>
+          <PermissionEditor value={grants} onChange={setGrants} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={add.isPending || !name.trim() || !email.trim()}>
-          {add.isPending ? "Adding…" : "Add and send invitation"}
+          {add.isPending ? "Adding…" : "Add with one-time password"}
         </Button>
-        {add.data && (
-          <span role="status" className={add.data.email_sent ? "text-sm" : "text-sm text-destructive"}>
-            {add.data.message}
-          </span>
-        )}
         {add.error && <span className="text-sm text-destructive">{errorText(add.error)}</span>}
       </div>
+      {add.data && <PasswordNotice result={add.data} />}
     </form>
+  );
+}
+
+function RolePicker({ value, onChange }: { value: AccountRole; onChange: (role: AccountRole) => void }) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">Role</legend>
+      <div className="mt-2 flex gap-4 text-sm">
+        {ROLES.map((r) => (
+          <label key={r} className="flex items-center gap-2">
+            <input type="radio" checked={value === r} onChange={() => onChange(r)} />
+            {ROLE_LABEL[r]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
 function AccountRow({ account: a, isMe }: { account: AppUser; isMe: boolean }) {
   const queryClient = useQueryClient();
-  const [message, setMessage] = useState<string | null>(null);
+  const [oneTime, setOneTime] = useState<OneTimePassword | null>(null);
   const [editing, setEditing] = useState<Grants | null>(null);
-  const companies = useCompanyNames();
   const act = useMutation({
     mutationFn: async (action: () => Promise<unknown>) => action(),
     onSuccess: (result) => {
-      const text = (result as { message?: string } | undefined)?.message;
-      setMessage(text ?? null);
+      if (result && typeof result === "object" && "password" in result) setOneTime(result as OneTimePassword);
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
     },
   });
   const run = (action: () => Promise<unknown>) => {
-    setMessage(null);
+    setOneTime(null);
     act.mutate(action);
   };
   const remove = () => {
@@ -167,15 +191,16 @@ function AccountRow({ account: a, isMe }: { account: AppUser; isMe: boolean }) {
         </p>
         <p className="truncate text-muted-foreground">{a.email}</p>
         <p className="text-xs text-muted-foreground">
-          {permissionSummary(a)} · {STATUS_LABEL[a.status]}
-          {a.invited_at && ` · added ${formatDate(a.invited_at)}`}
+          {ROLE_LABEL[a.role]}
+          {a.role !== "admin" && ` · ${permissionSummary(a)}`} · {STATUS_LABEL[a.status]}
+          {a.invited_at && ` · since ${formatDate(a.invited_at)}`}
           {a.last_sign_in && ` · last sign-in ${formatDate(a.last_sign_in)}`}
         </p>
-        {message && <p className="mt-1 text-xs">{message}</p>}
+        {oneTime && <div className="mt-2"><PasswordNotice result={oneTime} /></div>}
         {act.error && <p className="mt-1 text-xs text-destructive">{errorText(act.error)}</p>}
         {editing && (
           <div className="mt-3 space-y-3">
-            <PermissionEditor value={editing} onChange={setEditing} companies={companies} />
+            <PermissionEditor value={editing} onChange={setEditing} />
             <div className="flex gap-2">
               <Button
                 size="sm"
@@ -195,24 +220,37 @@ function AccountRow({ account: a, isMe }: { account: AppUser; isMe: boolean }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {a.status === "invited" && (
-          <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => run(() => api.resendInvitation(a.id))}>
-            Resend invitation
-          </Button>
-        )}
         {/* Own account: nothing that could lock you out (the API refuses it too). */}
         {!isMe && (
           <>
+            <select
+              aria-label={`Role of ${a.name ?? a.email}`}
+              value={a.role}
+              disabled={act.isPending}
+              onChange={(e) => run(() => api.setRole(a.id, e.target.value as AccountRole))}
+              className="h-7 rounded-md border bg-background px-2 text-sm"
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => run(() => api.newOneTimePassword(a.id))}>
+              New password
+            </Button>
+            {a.role !== "admin" && (
             <Button
               size="sm"
               variant="outline"
               disabled={act.isPending}
               onClick={() =>
-                setEditing(editing ? null : { permissions: a.permissions, company_permissions: a.company_permissions })
+                setEditing(editing ? null : { permissions: a.permissions })
               }
             >
               Permissions
             </Button>
+            )}
             {a.status === "disabled" ? (
               <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => run(() => api.enableAccount(a.id))}>
                 Enable

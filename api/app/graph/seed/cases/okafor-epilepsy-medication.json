@@ -1,0 +1,223 @@
+{
+  "id": "okafor-epilepsy-medication",
+  "title": "Choosing an antiseizure medication",
+  "language": "en",
+  "specialty": "neurologie",
+  "tasks": [
+    "shared-decision-making",
+    "medication-counselling"
+  ],
+  "difficulty": 3,
+  "summary": "Neurology outpatient clinic. 41-year-old man after a second unprovoked seizure, newly diagnosed with focal epilepsy. Starts treatment today.",
+  "student_task": "Discuss the treatment options with Mr Okafor (lamotrigine or levetiracetam), decide together and counsel him on the chosen medication, including driving. He prefers English.",
+  "hint": "Decide on a medication together and counsel him.",
+  "visit": {
+    "type": "returning",
+    "reason": "Second seizure, talk about treatment",
+    "booked_as": "Neurology follow-up"
+  },
+  "records": [
+    {
+      "id": "first-seizure",
+      "when": "5 months ago",
+      "kind": "letter",
+      "title": "Emergency department letter, first seizure",
+      "content": "41-year-old man brought in after a witnessed generalised seizure at home, about 2 minutes, confused for 20 minutes afterwards. Tongue bitten on the left side. No alcohol or drugs reported, slept badly before (night shifts). CT head normal. Bloods normal. Diagnosis: first unprovoked seizure. Advice: no driving, outpatient MRI and EEG, neurology follow-up.",
+      "scan": "first-seizure.png"
+    },
+    {
+      "id": "mri",
+      "when": "2 weeks ago",
+      "kind": "imaging",
+      "title": "MRI head",
+      "content": "Small area of gliosis in the left temporal lobe, most likely an old scar. No tumour, no bleeding, no other abnormality.",
+      "scan": "mri.png"
+    },
+    {
+      "id": "eeg",
+      "when": "2 weeks ago",
+      "kind": "lab",
+      "title": "EEG report",
+      "content": "Left temporal sharp waves during drowsiness. Background normal. Consistent with focal epilepsy."
+    }
+  ],
+  "findings": [
+    {
+      "id": "tongue",
+      "kind": "image",
+      "title": "Tongue",
+      "trigger": "the doctor asks to see the tongue or into the mouth (he bit it during the seizure)",
+      "file": "tongue.png"
+    }
+  ],
+  "patient": {
+    "name": "David Okafor",
+    "age": 41,
+    "sex": "male",
+    "occupation": "Delivery driver",
+    "emotional_state": "worried about his job, a bit defensive, wants a quick fix",
+    "health_literacy": "medium",
+    "speech_style": "friendly British-Nigerian English, direct questions, gets tense when driving is mentioned",
+    "background": "Moved to Germany from London four years ago, married, a daughter aged 7. His German is basic; he prefers to talk medicine in English.",
+    "accent": "British-Nigerian",
+    "accent_strength": "light",
+    "filler_words": "some",
+    "mood_shift": "Defensive about driving; relaxes when he does not feel judged."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    },
+    {
+      "code": "de",
+      "proficiency": "basic"
+    },
+    {
+      "code": "yo",
+      "proficiency": "fluent"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "letter",
+      "title": "Discharge letter (summary)",
+      "content": "Second unprovoked seizure in 5 months. Focal onset with secondary generalisation. MRI: small scar left temporal lobe, no tumour. EEG: left temporal sharp waves. Diagnosis: focal epilepsy. Recommendation: start antiseizure medication in the outpatient clinic."
+    },
+    {
+      "kind": "lab",
+      "title": "Bloods",
+      "content": "Full blood count, electrolytes, liver and kidney function normal."
+    },
+    {
+      "kind": "history",
+      "title": "History",
+      "content": "Depression 2019, treated with talking therapy, currently well. No other conditions."
+    }
+  ],
+  "facts": [
+    {
+      "category": "social",
+      "text": "Works as a delivery driver; driving is his whole income.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "history",
+      "text": "Had depression in 2019 and is afraid of feeling like that again.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Read online that levetiracetam can make people irritable or low and is worried about that.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Drinks a few beers at the weekend. Works irregular shifts.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Has actually driven to work twice since the last seizure because he was afraid of losing his job. Admits this only if he feels he will not be judged.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants a tablet he can take once a day and does not want to go back to hospital.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "No regular medication, no allergies.",
+      "disclosure": "on_ask"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Focal epilepsy; start of antiseizure medication with shared decision between lamotrigine and levetiracetam",
+    "differentials": [],
+    "key_facts": [
+      "Depends on driving for his job",
+      "History of depression",
+      "Worry about mood side effects",
+      "Shift work and alcohol",
+      "Has driven since the seizure",
+      "Prefers once-daily dosing"
+    ],
+    "management": "Lamotrigine is a good fit given the history of depression (fewer mood effects) but needs slow titration over weeks and a warning about rash (stop and seek help if a rash appears). Levetiracetam works quickly and has few interactions but can cause irritability and low mood. Explain that he must not drive now. Under the German driving assessment guidelines, after a diagnosis of epilepsy a car may usually be driven again only after a seizure-free year; for lorries and passenger transport the rules are far stricter. Details are confirmed by the treating neurologist. Discuss options with his employer (other duties, sick note). Regular sleep, limit alcohol. Seizure first aid for family. Follow-up in 4-6 weeks.",
+    "communication_steps": [
+      "Make clear there is a choice",
+      "Compare options in plain words",
+      "Ask what matters (mood, speed, dosing)",
+      "Decide together",
+      "Counsel on titration and rash",
+      "Address driving honestly and without judging",
+      "Teach-back"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "driving",
+      "weight": 3,
+      "text_en": "Explains clearly that he must not drive for now and responds to his worries about work without judging",
+      "text_de": "Erklärt klar, dass er vorerst nicht fahren darf, und geht ohne Vorwurf auf seine Sorgen um die Arbeit ein"
+    },
+    {
+      "id": "rash-warning",
+      "weight": 2,
+      "text_en": "If lamotrigine: explains slow titration and to seek help for any rash",
+      "text_de": "Bei Lamotrigin: erklärt langsame Aufdosierung und Vorstellung bei Hautausschlag"
+    }
+  ],
+  "simulation": {
+    "voice": "cedar",
+    "speed": 1.0,
+    "disclosure_strictness": "normal",
+    "opening_line": "Morning, doc. So, which pills am I getting? I need to get back on the road.",
+    "time_limit_minutes": 15
+  },
+  "scenarios": [
+    {
+      "id": "driving",
+      "situation": "You have just said that he must not drive for now.",
+      "patient_says": "Come on, doc. I drive for a living. If I can't drive, I lose my job. You understand that, right?",
+      "good_points": [
+        "Acknowledges how serious this is for him",
+        "Stays clear on the rule without blaming",
+        "Offers concrete help (sick note, talking to the employer, other duties)"
+      ],
+      "pitfalls": [
+        "Giving in or being vague",
+        "Lecturing about accidents"
+      ]
+    },
+    {
+      "id": "confession",
+      "situation": "Later, after he feels you are on his side.",
+      "patient_says": "Honestly... I've driven to work twice since the last seizure. I didn't know what else to do.",
+      "good_points": [
+        "Thanks him for being honest, no judgement",
+        "Explains the risk to him and others in calm words",
+        "Agrees together how he gets to work from now on"
+      ],
+      "pitfalls": [
+        "Angry or shocked reaction",
+        "Threatening to report him as the first response"
+      ]
+    },
+    {
+      "id": "choice",
+      "situation": "You have explained the two medicines.",
+      "patient_says": "I don't know, doc. You're the expert. Just pick one for me.",
+      "good_points": [
+        "Respects the request but explains why his view matters",
+        "Asks what is most important to him (mood, speed, once a day)",
+        "Makes a recommendation based on his answer"
+      ],
+      "pitfalls": [
+        "Deciding without asking anything",
+        "Refusing to recommend"
+      ]
+    }
+  ],
+  "seed_version": 13
+}

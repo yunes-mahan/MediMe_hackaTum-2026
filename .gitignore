@@ -32,20 +32,9 @@ build/
 # Logs
 *.log
 
-# Session recordings (local dev storage)
+# Local files of the API when run outside a container (images, recordings, videos)
+api/data/
 recordings/
 
-# Terraform
-**/.terraform/
-*.tfstate
-*.tfstate.*
-*.tfstate.backup
-*.tfplan
-# tfvars often holds subscription IDs — keep real values out, keep example in.
-**/terraform.tfvars
-!**/terraform.tfvars.example
-# Keep lockfiles.
-!.terraform.lock.hcl
-
-# Local media for seeding (videos live in Blob Storage, never in git)
+# Local media for seeding (never in git)
 seed-media/

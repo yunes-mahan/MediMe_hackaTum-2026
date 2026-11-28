@@ -1,0 +1,91 @@
+[
+  {
+    "key": "history-taking", "name_de": "Anamnese", "name_en": "History taking", "framework": "calgary",
+    "description_en": "Take a focused history following Calgary-Cambridge: initiate, gather information, build the relationship, explain and close.",
+    "checklist": [
+      {"id": "greet", "weight": 1, "text_en": "Greets the patient, introduces self and role, confirms the patient's name", "text_de": "Begrüßt, stellt sich mit Funktion vor, bestätigt den Namen des Patienten"},
+      {"id": "open-start", "weight": 2, "text_en": "Starts with an open question and lets the patient talk without interrupting", "text_de": "Beginnt mit einer offenen Frage und lässt ausreden"},
+      {"id": "explore-complaint", "weight": 3, "text_en": "Explores the main complaint: onset, character, course, triggers, associated symptoms", "text_de": "Klärt das Hauptsymptom: Beginn, Charakter, Verlauf, Auslöser, Begleitsymptome"},
+      {"id": "background", "weight": 2, "text_en": "Asks about past history, medication and allergies", "text_de": "Fragt nach Vorerkrankungen, Medikamenten und Allergien"},
+      {"id": "family-social", "weight": 1, "text_en": "Asks about family and social history (work, smoking, alcohol, living situation)", "text_de": "Fragt nach Familien- und Sozialanamnese (Beruf, Rauchen, Alkohol, Wohnsituation)"},
+      {"id": "ice", "weight": 2, "text_en": "Elicits the patient's ideas, concerns and expectations", "text_de": "Erfragt Vorstellungen, Sorgen und Erwartungen des Patienten"},
+      {"id": "empathy", "weight": 2, "text_en": "Responds to emotions with empathy", "text_de": "Geht empathisch auf Gefühle ein"},
+      {"id": "plain-language", "weight": 1, "text_en": "Uses plain language and explains medical terms", "text_de": "Spricht verständlich und erklärt Fachbegriffe"},
+      {"id": "summary", "weight": 2, "text_en": "Summarises and checks that the summary is right", "text_de": "Fasst zusammen und lässt die Zusammenfassung bestätigen"},
+      {"id": "close", "weight": 1, "text_en": "Explains the next steps and closes the conversation", "text_de": "Erklärt das weitere Vorgehen und beendet das Gespräch"}
+    ]
+  },
+  {
+    "key": "breaking-bad-news", "name_de": "Überbringen schlechter Nachrichten", "name_en": "Breaking bad news", "framework": "spikes",
+    "description_en": "Deliver serious news following SPIKES: setting, perception, invitation, knowledge, emotions, strategy and summary.",
+    "checklist": [
+      {"id": "setting", "weight": 1, "text_en": "Setting: introduces self, makes sure of privacy and time, sits down", "text_de": "Setting: stellt sich vor, sorgt für Ruhe und Zeit"},
+      {"id": "perception", "weight": 2, "text_en": "Perception: asks what the patient already knows or suspects", "text_de": "Perception: fragt, was der Patient schon weiß oder vermutet"},
+      {"id": "invitation", "weight": 2, "text_en": "Invitation: asks how much the patient wants to know", "text_de": "Invitation: fragt, wie viel der Patient wissen möchte"},
+      {"id": "knowledge", "weight": 3, "text_en": "Knowledge: warning shot, then gives the news clearly, in small steps, without jargon", "text_de": "Knowledge: Vorwarnung, dann klare Nachricht in kleinen Schritten, ohne Fachjargon"},
+      {"id": "emotions", "weight": 3, "text_en": "Emotions: allows silence, names and acknowledges emotions", "text_de": "Emotions: lässt Pausen zu, benennt und würdigt Gefühle"},
+      {"id": "strategy", "weight": 2, "text_en": "Strategy and summary: next steps, checks understanding, offers support", "text_de": "Strategy und Summary: nächste Schritte, Verständnis prüfen, Unterstützung anbieten"}
+    ]
+  },
+  {
+    "key": "informed-consent", "name_de": "Aufklärungsgespräch", "name_en": "Informed consent", "framework": "consent",
+    "description_en": "Explain a procedure so the patient can decide: reason, procedure, risks, alternatives, understanding, voluntary decision.",
+    "checklist": [
+      {"id": "reason", "weight": 2, "text_en": "Explains the diagnosis and why the procedure is recommended", "text_de": "Erklärt Diagnose und warum der Eingriff empfohlen wird"},
+      {"id": "procedure", "weight": 2, "text_en": "Describes the procedure in plain words (what, how long, anaesthesia, after)", "text_de": "Beschreibt den Ablauf verständlich (was, wie lange, Narkose, danach)"},
+      {"id": "risks", "weight": 3, "text_en": "Names common and serious risks with an idea of how often they occur", "text_de": "Nennt häufige und schwere Risiken mit ungefährer Häufigkeit"},
+      {"id": "alternatives", "weight": 2, "text_en": "Explains alternatives, including waiting or no treatment", "text_de": "Erklärt Alternativen, auch Abwarten oder keine Behandlung"},
+      {"id": "teach-back", "weight": 2, "text_en": "Checks understanding (teach-back)", "text_de": "Prüft das Verständnis (Teach-back)"},
+      {"id": "questions", "weight": 2, "text_en": "Invites questions and addresses concerns", "text_de": "Lädt zu Fragen ein und geht auf Sorgen ein"},
+      {"id": "voluntary", "weight": 1, "text_en": "Makes clear the decision is voluntary and there is time to think", "text_de": "Macht klar, dass die Entscheidung freiwillig ist und Bedenkzeit besteht"}
+    ]
+  },
+  {
+    "key": "shared-decision-making", "name_de": "Partizipative Entscheidungsfindung", "name_en": "Shared decision making", "framework": "sdm",
+    "description_en": "Decide together: make clear there is a choice, compare options, explore what matters to the patient, decide or defer.",
+    "checklist": [
+      {"id": "choice", "weight": 2, "text_en": "Makes clear that there is a choice between options", "text_de": "Macht klar, dass es eine Wahl gibt"},
+      {"id": "options", "weight": 3, "text_en": "Presents the options with benefits and harms in understandable numbers", "text_de": "Stellt die Optionen mit Nutzen und Schaden in verständlichen Zahlen dar"},
+      {"id": "preferences", "weight": 3, "text_en": "Explores what matters to the patient (values, preferences, daily life)", "text_de": "Erfragt, was dem Patienten wichtig ist (Werte, Wünsche, Alltag)"},
+      {"id": "understanding", "weight": 2, "text_en": "Checks understanding", "text_de": "Prüft das Verständnis"},
+      {"id": "decide", "weight": 2, "text_en": "Decides together or agrees when to decide", "text_de": "Entscheidet gemeinsam oder vereinbart, wann entschieden wird"}
+    ]
+  },
+  {
+    "key": "medication-counselling", "name_de": "Medikamentenberatung", "name_en": "Medication counselling", "framework": "medication",
+    "description_en": "Counsel on a medication: purpose, how to take it, side effects, warnings, adherence, teach-back.",
+    "checklist": [
+      {"id": "prior-knowledge", "weight": 1, "text_en": "Asks what the patient already knows", "text_de": "Fragt nach dem Vorwissen"},
+      {"id": "purpose", "weight": 2, "text_en": "Explains what the medication is for", "text_de": "Erklärt, wofür das Medikament ist"},
+      {"id": "how-to-take", "weight": 3, "text_en": "Explains dose, timing and how to take it", "text_de": "Erklärt Dosis, Zeitpunkt und Einnahme"},
+      {"id": "side-effects", "weight": 2, "text_en": "Names common side effects and what to do about them", "text_de": "Nennt häufige Nebenwirkungen und was dann zu tun ist"},
+      {"id": "warnings", "weight": 2, "text_en": "Gives important warnings (interactions, alcohol, driving, pregnancy)", "text_de": "Gibt wichtige Warnhinweise (Wechselwirkungen, Alkohol, Autofahren, Schwangerschaft)"},
+      {"id": "adherence", "weight": 2, "text_en": "Explores concerns and barriers to taking it", "text_de": "Erfragt Bedenken und Hindernisse bei der Einnahme"},
+      {"id": "teach-back", "weight": 2, "text_en": "Checks understanding (teach-back)", "text_de": "Prüft das Verständnis (Teach-back)"}
+    ]
+  },
+  {
+    "key": "difficult-emotions", "name_de": "Umgang mit starken Emotionen", "name_en": "Difficult emotions", "framework": "emotions",
+    "description_en": "Respond to strong emotions (fear, anger, sadness) with NURSE: name, understand, respect, support, explore; assess safety.",
+    "checklist": [
+      {"id": "name-emotion", "weight": 3, "text_en": "Recognises and names the emotion", "text_de": "Erkennt und benennt das Gefühl"},
+      {"id": "validate", "weight": 3, "text_en": "Shows understanding and respect (NURSE)", "text_de": "Zeigt Verständnis und Respekt (NURSE)"},
+      {"id": "silence", "weight": 2, "text_en": "Allows silence and does not rush", "text_de": "Lässt Pausen zu und drängt nicht"},
+      {"id": "explore", "weight": 2, "text_en": "Explores the concerns behind the emotion", "text_de": "Erkundet die Sorgen hinter dem Gefühl"},
+      {"id": "safety", "weight": 3, "text_en": "Asks directly about thoughts of self-harm or suicide when there are signs", "text_de": "Fragt bei Hinweisen direkt nach Selbstverletzungs- oder Suizidgedanken"},
+      {"id": "support", "weight": 2, "text_en": "Agrees next steps and support", "text_de": "Vereinbart nächste Schritte und Unterstützung"}
+    ]
+  },
+  {
+    "key": "lifestyle-counselling", "name_de": "Lebensstilberatung", "name_en": "Lifestyle counselling", "framework": "mi",
+    "description_en": "Motivational interviewing: ask permission, open questions, reflections, explore ambivalence, elicit change talk, agree a small goal.",
+    "checklist": [
+      {"id": "permission", "weight": 1, "text_en": "Asks permission to talk about the topic", "text_de": "Fragt um Erlaubnis, das Thema anzusprechen"},
+      {"id": "oars", "weight": 3, "text_en": "Uses open questions and reflective listening", "text_de": "Nutzt offene Fragen und reflektierendes Zuhören"},
+      {"id": "ambivalence", "weight": 3, "text_en": "Explores ambivalence and draws out the patient's own reasons for change", "text_de": "Erkundet Ambivalenz und lockt eigene Gründe für Veränderung hervor"},
+      {"id": "no-lecturing", "weight": 2, "text_en": "Avoids lecturing and arguing", "text_de": "Vermeidet Belehren und Argumentieren"},
+      {"id": "epe", "weight": 2, "text_en": "Gives information with elicit-provide-elicit", "text_de": "Informiert nach Elicit-Provide-Elicit"},
+      {"id": "goal", "weight": 2, "text_en": "Agrees a small, concrete goal the patient chooses", "text_de": "Vereinbart ein kleines, konkretes, selbst gewähltes Ziel"}
+    ]
+  }
+]

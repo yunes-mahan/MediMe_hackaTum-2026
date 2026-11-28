@@ -17,7 +17,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 MAX_BYTES = 10 * 1024 * 1024
-# Enough for long interview notes; keeps the extraction prompt bounded.
+# Enough for long case notes; keeps the extraction prompt bounded.
 MAX_CHARS = 60_000
 MAX_IMAGES = 20  # pictures after this are ignored (no marker)
 

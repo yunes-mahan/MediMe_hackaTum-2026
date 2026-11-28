@@ -1,10 +1,10 @@
 import { api } from "@/lib/api";
-import { putToBlob } from "@/lib/blobUpload";
+import { putFile } from "@/lib/fileUpload";
 
 /**
- * Upload a call recording to the person's history (only on their explicit
- * request). The file goes straight to storage through a 15-minute link for
- * this one file; the API then checks it and attaches it to the interview.
+ * Save a call recording with the conversation (only on the student's explicit
+ * request). The file goes to local storage through a short-lived link for this
+ * one file; the API then checks it and attaches it to the call.
  */
 export async function saveRecording(
   sessionId: string,
@@ -13,6 +13,6 @@ export async function saveRecording(
 ): Promise<void> {
   const file = await (await fetch(localUrl)).blob();
   const { upload_url, headers } = await api.recordingUploadUrl(sessionId, file.size, file.type);
-  await putToBlob(upload_url, headers, file, onProgress);
+  await putFile(upload_url, headers, file, onProgress);
   await api.completeRecording(sessionId);
 }

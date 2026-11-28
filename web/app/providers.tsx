@@ -1,5 +1,5 @@
 /**
- * Client-side providers (sign-in, TanStack Query).
+ * Client-side providers (TanStack Query, sign-in gate).
  * Wrapped around the whole app in app/layout.tsx.
  */
 "use client";
@@ -27,8 +27,8 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthGate>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </AuthGate>
+    <QueryClientProvider client={queryClient}>
+      <AuthGate>{children}</AuthGate>
+    </QueryClientProvider>
   );
 }

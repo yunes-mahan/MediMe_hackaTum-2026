@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMsal } from "@azure/msal-react";
 import { Popover } from "@base-ui/react/popover";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellIcon } from "lucide-react";
@@ -13,27 +12,28 @@ import { formatDate } from "@/lib/format";
 const POLL_MS = 60_000;
 
 function message(n: AppNotification): string {
-  const who = n.actor_name ?? "A former colleague";
-  const what = [n.company_name, n.role_title].filter(Boolean).join(" · ");
-  const interview = what ? `${what} interview` : "interview";
-  if (n.kind === "asked") return `${who} asked for your feedback on their ${interview}.`;
-  if (n.kind === "answered")
-    return `${who} gave feedback on your ${interview}${n.rating ? ` (${n.rating} of 5 stars)` : ""}.`;
-  return `${who} declined to give feedback on your ${interview}.`;
+  const who = n.actor_name ?? "Someone";
+  const what = n.case_title ? `the conversation "${n.case_title}"` : "a conversation";
+  if (n.kind === "asked") return `${who} shared ${what} with you.`;
+  if (n.kind === "answered") {
+    const grade = n.exam_score !== null ? ` (exam score ${n.exam_score})` : n.rating ? ` (${n.rating} of 5 stars)` : "";
+    return `${who} reviewed ${what}${grade}.`;
+  }
+  return `${who} declined to review ${what}.`;
 }
 
 function href(n: AppNotification): string {
   const id = encodeURIComponent(n.session_id);
-  return n.kind === "asked" ? `/shared/${id}` : `/history/${id}#feedback`;
+  return n.kind === "asked" ? `/reviews/${id}` : `/cases/session/${id}#tutors`;
 }
 
 /** Header bell: unread count checked every minute and when the tab gets focus. */
 export function NotificationBell() {
-  const { accounts } = useMsal();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const signedIn = accounts.length > 0;
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000, retry: false });
+  const signedIn = Boolean(me.data);
 
   const count = useQuery({
     queryKey: ["notifications", "unread"],
@@ -54,8 +54,8 @@ export function NotificationBell() {
   const previous = useRef(unread);
   useEffect(() => {
     if (unread > previous.current) {
-      void queryClient.invalidateQueries({ queryKey: ["shared"] });
-      void queryClient.invalidateQueries({ queryKey: ["peer-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["shares"] });
     }
     previous.current = unread;
   }, [unread, queryClient]);

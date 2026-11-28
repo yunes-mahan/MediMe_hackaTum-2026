@@ -1,4 +1,4 @@
-"""Schemas for the Realtime API session bootstrap."""
+"""Short-lived browser tokens for OpenAI Realtime sessions."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -6,44 +6,34 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class RealtimeTokenRequest(BaseModel):
-    """Input to POST /session/realtime-token."""
+class FindingOut(BaseModel):
+    """An examination image or sound the patient may show in the call (show_finding)."""
 
-    session_id: str = Field(..., description="Session ID returned by /session/start")
-
-
-class QuestionMaterial(BaseModel):
-    """What a question shows the candidate in the live call: an image and/or code."""
-
-    image_id: str | None = Field(None, description="GET /images/{id}")
-    code: str | None = Field(None, description="Shown as text, verbatim; never run")
-    code_language: str | None = None
+    kind: str = Field(..., description="image or sound")
+    title: str
+    url: str
 
 
 class RealtimeTokenResponse(BaseModel):
-    """Short-lived token + context the browser needs to open the WebRTC session."""
+    """Token and settings the browser needs to open the WebRTC call."""
 
     client_secret: str = Field(..., description="Ephemeral token for the browser")
     expires_at: datetime = Field(..., description="When the token stops working")
-    webrtc_url: str = Field(..., description="Azure Realtime WebRTC endpoint URL")
-    deployment: str = Field(..., description="Deployment name (model identifier)")
+    webrtc_url: str = Field(..., description="OpenAI Realtime WebRTC endpoint URL")
+    deployment: str = Field(..., description="Realtime model name")
     voice: str = Field(..., description="Voice ID (e.g. 'alloy', 'verse')")
     duration_minutes: int | None = Field(
         None, description="Planned length; the browser sends the time-up notice 1 minute before"
     )
-    question_materials: dict[int, QuestionMaterial] = Field(
-        default_factory=dict,
-        description="Question position -> what show_material puts on the main stage",
+    findings: dict[str, FindingOut] = Field(
+        default_factory=dict, description="Finding id (as the model knows it) -> what to show"
     )
 
 
 class TranscriptionTokenRequest(BaseModel):
     """Input to POST /practice/transcription-token."""
 
-    role_id: str | None = Field(
-        None, description="Role being practiced (gives the transcriber context); none when recording notes"
-    )
-    project_id: str | None = None
+    case_id: str | None = Field(None, pattern=r"^[a-z0-9-]{1,80}$", description="Patient case being practised")
 
 
 class TranscriptionTokenResponse(BaseModel):

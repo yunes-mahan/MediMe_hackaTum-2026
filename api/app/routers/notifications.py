@@ -6,8 +6,8 @@ from neo4j import AsyncSession
 
 from app.auth import current_user
 from app.graph.driver import get_neo4j_session
-from app.graph.repositories import peer_feedback as repo
-from app.schemas.peer_feedback import NotificationOut, UnreadCount
+from app.graph.repositories import notifications as repo
+from app.schemas.notifications import NotificationOut, UnreadCount
 from app.schemas.user import UserOut
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])

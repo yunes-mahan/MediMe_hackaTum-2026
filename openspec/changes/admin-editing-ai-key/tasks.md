@@ -1,0 +1,7 @@
+- [x] 1.1 Section editors with add, delete, reorder; scans per record
+- [x] 1.2 Orphan scans removed on save; seed media kept for edited cases
+- [x] 1.3 Encrypted key store, admin routes, key used everywhere; tests
+- [x] 1.4 Live: wrong key refused, secret folder not served, record and scan edit and delete; screenshots
+- [x] 1.5 Save through the editor buttons in the browser (added a document, student sees it)
+- [ ] 1.6 Set the real key under Manage → AI key
+- [ ] 1.7 User tests; then commit

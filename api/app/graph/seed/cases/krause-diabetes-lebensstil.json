@@ -1,0 +1,211 @@
+{
+  "id": "krause-diabetes-lebensstil",
+  "seed_version": 13,
+  "title": "HbA1c too high, too many cigarettes",
+  "language": "en",
+  "specialty": "allgemeinmedizin",
+  "tasks": [
+    "lifestyle-counselling"
+  ],
+  "difficulty": 2,
+  "summary": "GP practice, follow-up appointment. 52-year-old man with type 2 diabetes, obesity and smoking. Ambivalent about change.",
+  "student_task": "Discuss Mr Krause's results and lifestyle with him. Use motivational interviewing and agree on a goal he chooses himself.",
+  "hint": "Discuss his results and agree on one goal he chooses.",
+  "visit": {
+    "type": "returning",
+    "reason": "Check-up, blood results",
+    "booked_as": "Follow-up appointment"
+  },
+  "records": [
+    {
+      "id": "visit-6-months",
+      "when": "6 months ago",
+      "kind": "note",
+      "title": "Visit note",
+      "content": "Type 2 diabetes for 4 years. HbA1c 7.6 % (target below 7). Weight 101 kg. Smokes about 20 a day, not ready to stop at the moment. Advised: less sugary drinks, more movement. Metformin unchanged at 1000 mg twice daily. Diabetes education offered, declined for now ('no time with shifts'). Next check in 6 months."
+    },
+    {
+      "id": "lab-6-months",
+      "when": "6 months ago",
+      "kind": "lab",
+      "title": "Lab report",
+      "content": "HbA1c 7.6 %. Fasting glucose 142 mg/dl. LDL cholesterol 148 mg/dl. HDL 38 mg/dl. Triglycerides 260 mg/dl. Creatinine 0.9 mg/dl, eGFR > 90. Urine albumin/creatinine 18 mg/g.",
+      "scan": "lab-6-months.png"
+    },
+    {
+      "id": "eye-check",
+      "when": "1 year ago",
+      "kind": "letter",
+      "title": "Eye specialist letter",
+      "content": "Diabetic eye check: no diabetic retinopathy in either eye. Next check in one to two years."
+    }
+  ],
+  "findings": [
+    {
+      "id": "feet",
+      "kind": "image",
+      "title": "Feet",
+      "trigger": "the doctor asks to look at the feet or check them for diabetes damage",
+      "file": "feet.png"
+    }
+  ],
+  "patient": {
+    "name": "Dieter Krause",
+    "age": 52,
+    "sex": "male",
+    "occupation": "Bus driver",
+    "emotional_state": "annoyed by advice, quickly feels lectured, but actually worried about his health",
+    "health_literacy": "low",
+    "speech_style": "colloquial, a bit gruff, cracks jokes to deflect; answers lectures with 'yeah, yeah'",
+    "background": "Works shifts, eats fast food on the road. Married, a granddaughter (2) he wants to do more with.",
+    "talkativeness": "normal",
+    "filler_words": "some",
+    "mood_shift": "Gets prickly when lectured; warms up when asked about his granddaughter."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "lab",
+      "title": "Blood tests now (six months ago)",
+      "content": "HbA1c 8.4 % (7.6 %), fasting glucose 168 mg/dl, LDL 152 mg/dl, creatinine 0.9 mg/dl, eGFR > 90"
+    },
+    {
+      "kind": "vitals",
+      "title": "Measurements",
+      "content": "Weight 104 kg (101 kg six months ago), BMI 33, BP 144/88 mmHg"
+    },
+    {
+      "kind": "medication",
+      "title": "Medication list",
+      "content": "Metformin 1000 mg twice daily, ramipril 5 mg once daily"
+    }
+  ],
+  "facts": [
+    {
+      "category": "social",
+      "text": "Smokes 20 cigarettes a day, mostly in the breaks during his shifts.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Mostly eats fast food at work, drinks two litres of cola a day.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Hardly moves, drives everywhere in his free time too.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "Often skips the evening metformin because it gives him diarrhoea.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "history",
+      "text": "Has tried to stop smoking twice; once he lasted three weeks.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "A colleague lost a toe because of diabetes. That scares him.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to be fit enough to take his granddaughter to the playground. That is his strongest motivation.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "concern",
+      "text": "Believes that stopping smoking would make him even heavier.",
+      "disclosure": "on_ask"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Poorly controlled type 2 diabetes with obesity, smoking, hypertension and high cholesterol",
+    "differentials": [],
+    "key_facts": [
+      "Smokes 20 cigarettes a day",
+      "Diet of fast food and cola",
+      "Lack of exercise",
+      "Irregular metformin use because of diarrhoea",
+      "Earlier attempts to stop smoking",
+      "Motivation: granddaughter",
+      "Fear of amputation"
+    ],
+    "management": "A small goal chosen together (e.g. replace cola with water, or a daily walk). Discuss the metformin side effect (take with food, consider a slow-release form). Offer smoking cessation support (counselling, nicotine replacement). Consider a statin. Diabetes education. Follow-up in three months.",
+    "communication_steps": [
+      "Ask permission",
+      "Open questions and reflections",
+      "Explore ambivalence",
+      "Draw out his own reasons (granddaughter)",
+      "Do not lecture",
+      "Agree a small goal"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "adherence-metformin",
+      "weight": 2,
+      "text_en": "Finds out that he skips metformin and why",
+      "text_de": "Findet heraus, dass und warum er Metformin auslässt"
+    }
+  ],
+  "simulation": {
+    "voice": "verse",
+    "speed": 1.05,
+    "disclosure_strictness": "normal",
+    "opening_line": "Right, doctor, here comes the sermon again, I suppose?",
+    "time_limit_minutes": 12
+  },
+  "scenarios": [
+    {
+      "id": "sermon",
+      "situation": "At the start, when you want to talk about his results.",
+      "patient_says": "Right, doctor, here comes the sermon again, I suppose?",
+      "good_points": [
+        "Reacts with humour or calm, not defensively",
+        "Asks permission to talk about the results",
+        "Emphasises that the choice is his"
+      ],
+      "pitfalls": [
+        "Giving the sermon",
+        "Justifying yourself"
+      ]
+    },
+    {
+      "id": "ambivalence",
+      "situation": "You have brought up smoking.",
+      "patient_says": "I know it's rubbish. But that cigarette in my break is the only thing I've got on a shift.",
+      "good_points": [
+        "Double-sided reflection (on one hand he knows..., on the other the cigarette matters)",
+        "Asks about his own reasons for change",
+        "No lecture"
+      ],
+      "pitfalls": [
+        "Listing the dangers of smoking",
+        "'You have to stop'"
+      ]
+    },
+    {
+      "id": "granddaughter",
+      "situation": "He mentions his granddaughter in passing.",
+      "patient_says": "My little one always wants to go to the playground, but after ten minutes I'm done in.",
+      "good_points": [
+        "Picks it up as motivation (change talk)",
+        "Asks what matters to him about it",
+        "Lets him set a small goal himself"
+      ],
+      "pitfalls": [
+        "Letting the moment pass",
+        "Setting a goal for him"
+      ]
+    }
+  ]
+}

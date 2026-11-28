@@ -1,0 +1,6 @@
+- [x] 1.1 Persona fields in schema, graph and seed round trip
+- [x] 1.2 "How you sound" prompt section; tests
+- [x] 1.3 Admin route with activity log; admin form
+- [x] 1.4 Seed settings for 8 patients; live check of save and prompt preview
+- [ ] 1.5 Live call with the OpenAI key: hear the accent and fillers
+- [ ] 1.6 User tests; then commit

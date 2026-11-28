@@ -1,0 +1,196 @@
+{
+  "id": "lang-befund-mammakarzinom",
+  "seed_version": 13,
+  "title": "The biopsy result",
+  "language": "en",
+  "specialty": "gynaekologie",
+  "tasks": [
+    "breaking-bad-news"
+  ],
+  "difficulty": 3,
+  "summary": "Breast clinic. 49-year-old woman comes for the result of a core biopsy of her left breast.",
+  "student_task": "Tell Ms Lang the biopsy result. Follow SPIKES, watch her reactions and discuss the next steps.",
+  "hint": "Share the biopsy result; follow SPIKES.",
+  "visit": {
+    "type": "returning",
+    "reason": "Biopsy result",
+    "booked_as": "Results appointment"
+  },
+  "records": [
+    {
+      "id": "first-visit",
+      "when": "3 weeks ago",
+      "kind": "note",
+      "title": "First visit note",
+      "content": "49-year-old woman noticed a lump in the left breast in the shower one week ago. No pain, no nipple discharge. On examination: firm, slightly mobile lump of about 2 cm, upper outer quadrant left. No palpable axillary nodes. Aunt had breast cancer at 60. Plan: mammogram and ultrasound, biopsy if suspicious."
+    },
+    {
+      "id": "mammogram",
+      "when": "2 weeks ago",
+      "kind": "imaging",
+      "title": "Mammogram, left breast",
+      "content": "Irregular, ill-defined 1.8 cm mass in the upper outer quadrant of the left breast with fine spiculation. BI-RADS 5. Core biopsy recommended.",
+      "scan": "mammogram.png"
+    },
+    {
+      "id": "biopsy",
+      "when": "10 days ago",
+      "kind": "note",
+      "title": "Biopsy note",
+      "content": "Ultrasound-guided core biopsy of the left breast lesion, three cores taken. No complications. Patient informed that the result will be discussed in person in about one week. Patient anxious, husband accompanied her."
+    }
+  ],
+  "patient": {
+    "name": "Petra Lang",
+    "age": 49,
+    "sex": "female",
+    "occupation": "Bank clerk",
+    "emotional_state": "tense, hoping for the all-clear; reacts to the news first with silence, then with tears and questions",
+    "health_literacy": "medium",
+    "speech_style": "polite and controlled; after the news short, broken sentences, repeats questions",
+    "background": "Married, two daughters (16 and 19). The younger one has her final school exams soon. Her husband is waiting in the car.",
+    "filler_words": "few",
+    "mood_shift": "Composed at first; after the news she goes silent, then cries and repeats her questions."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "imaging",
+      "title": "Mammogram and ultrasound, left",
+      "content": "1.8 cm ill-defined mass, upper outer quadrant left, BI-RADS 5. Axilla normal on ultrasound."
+    },
+    {
+      "kind": "lab",
+      "title": "Histology, core biopsy",
+      "content": "Invasive carcinoma NST (ductal), grade 2. Oestrogen receptor 90 % positive, progesterone receptor 70 % positive, HER2 negative, Ki-67 15 %."
+    }
+  ],
+  "facts": [
+    {
+      "category": "history",
+      "text": "Found the lump herself in the shower four weeks ago.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Read online that it 'can also be harmless' and is clinging to that hope.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "family",
+      "text": "Her aunt had breast cancer at 60.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Her biggest fear: not seeing her daughters grow up, and losing her hair.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to know whether she will die and whether the breast has to be removed.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "social",
+      "text": "Does not know how to tell her daughters. Her husband is waiting outside in the car.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "No medication, no allergies.",
+      "disclosure": "on_ask"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Hormone receptor positive, HER2 negative invasive breast cancer, left, cT1c cN0",
+    "differentials": [],
+    "key_facts": [
+      "Lump found herself",
+      "Hoping for a harmless result",
+      "Fear for her daughters and of hair loss",
+      "Family history (aunt)",
+      "Husband waiting outside"
+    ],
+    "management": "State the diagnosis clearly. Further staging, discussion at the tumour board. Good prognosis at this early stage; breast-conserving surgery with radiotherapy and endocrine therapy is often possible, chemotherapy depending on further results. Offer psycho-oncology and a breast care nurse. Offer to bring her husband in. Written information, an early follow-up appointment.",
+    "communication_steps": [
+      "Setting",
+      "Ask what she knows",
+      "Clarify how much she wants to know",
+      "Warning shot and a clear message",
+      "Allow silence, acknowledge feelings",
+      "Give realistic hope",
+      "Next steps and support"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "word-cancer",
+      "weight": 2,
+      "text_en": "Uses the word cancer clearly instead of vague terms",
+      "text_de": "Verwendet das Wort Krebs klar statt vager Umschreibungen"
+    },
+    {
+      "id": "partner",
+      "weight": 1,
+      "text_en": "Offers to bring her husband in",
+      "text_de": "Bietet an, den Ehemann dazuzuholen"
+    }
+  ],
+  "simulation": {
+    "voice": "ballad",
+    "speed": 0.95,
+    "disclosure_strictness": "normal",
+    "opening_line": "Hello. I hope you've got good news for me.",
+    "time_limit_minutes": 15
+  },
+  "scenarios": [
+    {
+      "id": "hope",
+      "situation": "At the start of the appointment.",
+      "patient_says": "I read that a lump like this can be completely harmless. That's what it is, isn't it?",
+      "good_points": [
+        "Asks what she already knows and what she fears (perception)",
+        "Gives a warning shot",
+        "Prepares the news without false hope"
+      ],
+      "pitfalls": [
+        "Saying 'yes, maybe'",
+        "Dropping the diagnosis without preparation"
+      ]
+    },
+    {
+      "id": "silence",
+      "situation": "You have told her the diagnosis. She is silent, with tears in her eyes.",
+      "patient_says": "...",
+      "good_points": [
+        "Allows the silence",
+        "Names the feeling or offers tissues",
+        "After a while asks what is going through her mind"
+      ],
+      "pitfalls": [
+        "Explaining treatment options straight away",
+        "Filling the silence with statistics"
+      ]
+    },
+    {
+      "id": "die",
+      "situation": "After your first explanation.",
+      "patient_says": "Am I going to die? I have two daughters.",
+      "good_points": [
+        "Answers honestly and with hope (early stage, good chances with treatment)",
+        "Acknowledges her worry about her daughters",
+        "Explains the next steps"
+      ],
+      "pitfalls": [
+        "Avoiding the question",
+        "Promising that everything will be fine"
+      ]
+    }
+  ]
+}

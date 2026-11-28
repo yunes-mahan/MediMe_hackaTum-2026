@@ -1,0 +1,2 @@
+- [x] 1.1 IPv4-only transports and longer connect timeout for all OpenAI calls
+- [x] 1.2 Live: ping 2.7 s; call feedback, practice feedback and a draft patient from text work with the real key

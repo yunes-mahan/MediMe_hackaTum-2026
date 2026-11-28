@@ -10,3 +10,4 @@ tests
 **/*.pyc
 Dockerfile
 .dockerignore
+data

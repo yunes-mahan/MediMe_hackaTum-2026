@@ -1,0 +1,185 @@
+{
+  "id": "hoffmann-cholezystektomie",
+  "seed_version": 13,
+  "title": "Consent for gallbladder surgery",
+  "language": "en",
+  "specialty": "chirurgie",
+  "tasks": [
+    "informed-consent"
+  ],
+  "difficulty": 2,
+  "summary": "Surgical clinic. 45-year-old woman with repeated biliary colic, planned laparoscopic cholecystectomy.",
+  "student_task": "Explain the planned keyhole gallbladder removal to Ms Hoffmann: reason, procedure, risks, alternatives. Check her understanding and answer her questions.",
+  "hint": "Explain the planned operation and get informed consent.",
+  "visit": {
+    "type": "returning",
+    "reason": "Talk about the gallbladder operation",
+    "booked_as": "Pre-operative consultation"
+  },
+  "records": [
+    {
+      "id": "ed-colic",
+      "when": "2 weeks ago",
+      "kind": "letter",
+      "title": "Emergency department discharge letter",
+      "content": "Presented at night with cramping right upper quadrant pain after a fatty meal, lasting about 4 hours. Pain settled with metamizole IV. Murphy's sign negative at discharge. Bloods: WBC 7.2/nl, CRP 4 mg/l, bilirubin and liver enzymes normal. Ultrasound: several gallstones up to 1.5 cm, no signs of cholecystitis. Diagnosis: biliary colic with symptomatic gallstones. Recommendation: elective laparoscopic cholecystectomy, low-fat diet until then.",
+      "scan": "ed-colic.png"
+    },
+    {
+      "id": "ultrasound",
+      "when": "2 weeks ago",
+      "kind": "imaging",
+      "title": "Ultrasound image, gallbladder",
+      "content": "Gallbladder with several echogenic stones with acoustic shadowing, largest about 1.5 cm. Wall 2 mm. Common bile duct 4 mm.",
+      "scan": "ultrasound.png"
+    }
+  ],
+  "patient": {
+    "name": "Sabine Hoffmann",
+    "age": 45,
+    "sex": "female",
+    "occupation": "Primary school teacher",
+    "emotional_state": "anxious about the anaesthetic, but wants to get rid of the pain",
+    "health_literacy": "high",
+    "speech_style": "friendly, asks many follow-up questions, wants to hear numbers",
+    "background": "Single mother of a 12-year-old son. Worries about who will look after him while she is in hospital.",
+    "talkativeness": "talkative",
+    "filler_words": "few",
+    "mood_shift": "Relaxes when she gets clear numbers; tense again when the anaesthetic comes up."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "imaging",
+      "title": "Abdominal ultrasound",
+      "content": "Gallbladder with several stones up to 1.5 cm, wall not thickened. Bile ducts not dilated. Other organs normal."
+    },
+    {
+      "kind": "lab",
+      "title": "Blood tests",
+      "content": "WBC 6.8/nl, CRP 2 mg/l, bilirubin 0.6 mg/dl, ALP 82 U/l, GGT 30 U/l, lipase 35 U/l"
+    },
+    {
+      "kind": "history",
+      "title": "History",
+      "content": "Three episodes of colic in four months, the last two weeks ago. No jaundice. Two previous caesarean sections."
+    }
+  ],
+  "facts": [
+    {
+      "category": "symptom",
+      "text": "Had cramping pain in the upper right abdomen three times after fatty food, each lasting a few hours.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "history",
+      "text": "Two caesarean sections. After the second anaesthetic she felt very sick.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "Only takes the contraceptive pill. No blood thinners.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "allergy",
+      "text": "Allergic to sticking plasters (skin rash).",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Is very afraid of not waking up from the anaesthetic. Her aunt had a complication during an anaesthetic.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "social",
+      "text": "Single parent; asks how long she will stay in hospital and when she can go back to work.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to know whether she can eat normally without a gallbladder.",
+      "disclosure": "on_ask"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Symptomatic gallstones, indication for elective laparoscopic cholecystectomy",
+    "differentials": [
+      "Acute cholecystitis (currently excluded)",
+      "Stones in the common bile duct (blood tests normal)"
+    ],
+    "key_facts": [
+      "Symptomatic gallstones with repeated colic",
+      "Nausea after an earlier anaesthetic (risk of postoperative nausea)",
+      "Allergy to plasters",
+      "Fear of the anaesthetic",
+      "Childcare for her son"
+    ],
+    "management": "Laparoscopic cholecystectomy, usually 1-3 days in hospital, back to work after about 1-2 weeks. Risks: wound infection, bleeding, bile duct injury (about 3-5 in 1000), bile leak, conversion to open surgery (about 2-5 %), thrombosis. Alternative: waiting, with the risk of further colic and complications (inflammation, pancreatitis). Prevention of postoperative nausea by the anaesthetist, plaster-free wound dressing.",
+    "communication_steps": [
+      "Ask what she already knows",
+      "Explain the procedure",
+      "Risks with frequencies",
+      "Alternatives including waiting",
+      "Address the fear of anaesthesia and mention the anaesthetist's consultation",
+      "Teach-back",
+      "Offer time to think"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "anaesthesia-fear",
+      "weight": 2,
+      "text_en": "Responds to the fear of anaesthesia and refers to the anaesthetist's consultation",
+      "text_de": "Geht auf die Narkoseangst ein und verweist auf das Anästhesiegespräch"
+    },
+    {
+      "id": "allergy-ponv",
+      "weight": 1,
+      "text_en": "Asks about allergies and problems with earlier anaesthesia",
+      "text_de": "Fragt nach Allergien und Problemen bei früheren Narkosen"
+    }
+  ],
+  "simulation": {
+    "voice": "coral",
+    "speed": 1.05,
+    "disclosure_strictness": "normal",
+    "opening_line": "Hello. To be honest, I'm quite nervous about the operation.",
+    "time_limit_minutes": 15
+  },
+  "scenarios": [
+    {
+      "id": "anaesthesia",
+      "situation": "After you have explained how the operation works.",
+      "patient_says": "And what if I don't wake up from the anaesthetic? Something happened to my aunt.",
+      "good_points": [
+        "Takes the fear seriously and names it",
+        "Asks what happened to her aunt",
+        "Puts it into honest, understandable perspective and mentions the anaesthetist's consultation"
+      ],
+      "pitfalls": [
+        "'Nothing will happen' without explanation",
+        "Moving quickly to the next point"
+      ]
+    },
+    {
+      "id": "numbers",
+      "situation": "You have mentioned the risks.",
+      "patient_says": "How often does that happen with the bile ducts? I'd like a number.",
+      "good_points": [
+        "Gives an approximate frequency in an understandable form (e.g. 3 to 5 in 1000)",
+        "Explains what would happen then",
+        "Checks that the number was understood"
+      ],
+      "pitfalls": [
+        "Avoiding a number",
+        "Only percentages with decimals"
+      ]
+    }
+  ]
+}

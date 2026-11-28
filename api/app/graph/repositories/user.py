@@ -1,4 +1,6 @@
-"""App accounts: permissions and status per person. Credentials live in Entra, never here."""
+"""App accounts: role, permissions, status and the password hash.
+
+The hash is read only by `credentials` and never returned with an account."""
 from __future__ import annotations
 
 from neo4j import AsyncSession
@@ -10,14 +12,11 @@ from app.schemas.user import DEFAULT_RETENTION_DAYS, PermissionsIn, RetentionDay
 _FIELDS = """
 u.id AS id, u.email AS email, u.name AS name, u.role AS role, u.status AS status,
 u.invited_by AS invited_by, u.invited_at AS invited_at, u.last_sign_in AS last_sign_in,
-u.keep_days AS keep_days, u.permissions AS permissions
+u.keep_days AS keep_days, u.permissions AS permissions,
+coalesce(u.password_must_change, false) AS password_must_change
 """
-# Every query ends with this: the account plus its per-company grants.
-_RETURN = """
-WITH u
-OPTIONAL MATCH (u)-[may:MAY]->(gc:Company)
-WITH u, [g IN collect({company: gc.name, permissions: may.permissions}) WHERE g.company IS NOT NULL] AS grants
-RETURN """ + _FIELDS + ", grants"
+# Every query ends with this.
+_RETURN = "WITH u RETURN " + _FIELDS
 
 
 
@@ -26,7 +25,6 @@ def _out(record) -> UserOut | None:
         return None
     data = dict(record)
     keep_days = data.pop("keep_days")
-    data["company_permissions"] = {g["company"]: g["permissions"] for g in data.pop("grants", []) or []}
     data["retention_days"] = DEFAULT_RETENTION_DAYS if keep_days is None else (keep_days or None)
     for key in ("invited_at", "last_sign_in"):
         if data[key] is not None:
@@ -52,55 +50,92 @@ async def create(
     user_id: str,
     email: str,
     name: str,
-    grants: PermissionsIn,
-    invited_by: str | None,
-) -> UserOut:
-    # role is still written for older app versions: admin = may manage accounts.
-    role: Role = "admin" if "accounts.manage" in grants.permissions else "user"
-    await session.run(
-        """
-        CREATE (u:User {
-            id: $id, email: toLower($email), name: $name, role: $role, status: 'invited',
-            invited_by: $invited_by, invited_at: datetime()
-        })""",
-        id=user_id, email=email, name=name, role=role, invited_by=invited_by,
+    role: Role,
+    password_hash: str,
+    password_must_change: bool,
+    grants: PermissionsIn | None = None,
+    invited_by: str | None = None,
+    first_becomes_admin: bool = False,
+) -> UserOut | None:
+    """A new active account; None if the email is taken. With first_becomes_admin,
+    the first account of the database is created as admin whatever role was asked."""
+    result = await session.run(
+        f"""
+        OPTIONAL MATCH (other:User) WHERE other.status <> 'removed' AND other.password_hash IS NOT NULL
+        WITH count(other) AS existing
+        WHERE NOT EXISTS {{ MATCH (taken:User) WHERE taken.email = toLower($email) }}
+        CREATE (u:User {{
+            id: $id, email: toLower($email), name: $name, status: 'active',
+            role: CASE WHEN $first_admin AND existing = 0 THEN 'admin' ELSE $role END,
+            password_hash: $hash, password_version: 1, password_must_change: $must_change,
+            invited_by: $invited_by, invited_at: datetime(), permissions: []
+        }})
+        {_RETURN}""",
+        id=user_id, email=email, name=name, role=role, hash=password_hash, must_change=password_must_change,
+        invited_by=invited_by, first_admin=first_becomes_admin,
     )
-    return await set_permissions(session, user_id, grants)
+    user = _out(await result.single())
+    if user is not None and grants is not None and grants.permissions:
+        user = await set_permissions(session, user_id, grants)
+    return user
 
 
-async def unknown_companies(session: AsyncSession, names: list[str]) -> list[str]:
-    record = await (
-        await session.run(
-            """UNWIND $names AS name OPTIONAL MATCH (c:Company {name: name})
-               WITH name, c WHERE c IS NULL RETURN collect(name) AS missing""",
-            names=names,
-        )
-    ).single()
-    return record["missing"] if record else []
+async def credentials(session: AsyncSession, email: str) -> dict | None:
+    """id, status, password hash and version for signing in (never sent anywhere)."""
+    result = await session.run(
+        """MATCH (u:User) WHERE u.email = toLower($email) AND u.status <> 'removed'
+           RETURN u.id AS id, u.status AS status, u.password_hash AS password_hash,
+                  coalesce(u.password_version, 0) AS password_version""",
+        email=email,
+    )
+    return await result.single()
+
+
+async def password_hash_of(session: AsyncSession, user_id: str) -> str | None:
+    result = await session.run("MATCH (u:User {id: $id}) RETURN u.password_hash AS h", id=user_id)
+    record = await result.single()
+    return record["h"] if record else None
+
+
+async def get_for_session(session: AsyncSession, user_id: str) -> tuple[UserOut, int] | None:
+    """The account and its password version (a session token must carry the same)."""
+    result = await session.run(
+        f"MATCH (u:User {{id: $id}}) {_RETURN}, coalesce(u.password_version, 0) AS pwv", id=user_id
+    )
+    record = await result.single()
+    if record is None:
+        return None
+    data = dict(record)
+    pwv = data.pop("pwv")
+    return _out(data), pwv  # type: ignore[return-value]
+
+
+async def set_password(session: AsyncSession, user_id: str, password_hash: str, *, must_change: bool) -> int | None:
+    """New hash; the password version goes up, which ends every other sign-in. Returns the new version."""
+    result = await session.run(
+        """MATCH (u:User {id: $id}) WHERE u.status <> 'removed'
+           SET u.password_hash = $hash, u.password_must_change = $must_change,
+               u.password_version = coalesce(u.password_version, 0) + 1
+           RETURN u.password_version AS v""",
+        id=user_id, hash=password_hash, must_change=must_change,
+    )
+    record = await result.single()
+    return record["v"] if record else None
+
+
+async def set_role(session: AsyncSession, user_id: str, role: Role) -> UserOut | None:
+    result = await session.run(
+        f"MATCH (u:User {{id: $id}}) WHERE u.status <> 'removed' SET u.role = $role {_RETURN}",
+        id=user_id, role=role,
+    )
+    return _out(await result.single())
 
 
 async def set_permissions(session: AsyncSession, user_id: str, grants: PermissionsIn) -> UserOut | None:
-    """Replace all permissions. Company grants for companies that do not exist are refused."""
-    if missing := await unknown_companies(session, list(grants.company_permissions)):
-        raise ValueError(f"Unknown company: {', '.join(missing)}")
+    """Replace all permissions."""
     result = await session.run(
-        f"""
-        MATCH (u:User {{id: $id}}) WHERE u.status <> 'removed'
-        SET u.permissions = $permissions,
-            u.role = CASE WHEN 'accounts.manage' IN $permissions THEN 'admin' ELSE 'user' END
-        WITH u
-        OPTIONAL MATCH (u)-[old:MAY]->(:Company)
-        DELETE old
-        WITH DISTINCT u
-        UNWIND (CASE WHEN size($grants) = 0 THEN [null] ELSE $grants END) AS grant
-        OPTIONAL MATCH (c:Company {{name: grant.company}})
-        FOREACH (_ IN CASE WHEN c IS NULL THEN [] ELSE [1] END |
-            CREATE (u)-[:MAY {{permissions: grant.permissions}}]->(c))
-        WITH DISTINCT u
-        {_RETURN}""",
-        id=user_id,
-        permissions=grants.permissions,
-        grants=[{"company": c, "permissions": p} for c, p in grants.company_permissions.items()],
+        f"MATCH (u:User {{id: $id}}) WHERE u.status <> 'removed' SET u.permissions = $permissions {_RETURN}",
+        id=user_id, permissions=grants.permissions,
     )
     return _out(await result.single())
 
@@ -129,13 +164,11 @@ async def mark_removed(session: AsyncSession, user_id: str) -> None:
 
 
 async def mark_signed_in(session: AsyncSession, user_id: str) -> UserOut | None:
-    """First sign-in activates an invited account; last_sign_in is written at most hourly."""
+    """last_sign_in is written at most hourly."""
     result = await session.run(
         f"""
         MATCH (u:User {{id: $id}})
-        WITH u, u.status = 'invited' AS first,
-             u.last_sign_in IS NULL OR u.last_sign_in < datetime() - duration('PT1H') AS stale
-        FOREACH (_ IN CASE WHEN first THEN [1] ELSE [] END | SET u.status = 'active')
+        WITH u, u.last_sign_in IS NULL OR u.last_sign_in < datetime() - duration('PT1H') AS stale
         FOREACH (_ IN CASE WHEN stale AND u.status = 'active' THEN [1] ELSE [] END | SET u.last_sign_in = datetime())
         {_RETURN}""",
         id=user_id,
@@ -144,7 +177,7 @@ async def mark_signed_in(session: AsyncSession, user_id: str) -> UserOut | None:
 
 
 async def set_retention(session: AsyncSession, user_id: str, retention_days: RetentionDays) -> UserOut | None:
-    """Change the keep time; it applies to all of the person's interviews at once."""
+    """Change the keep time; it applies to all of the person's conversations at once."""
     result = await session.run(
         f"""
         MATCH (u:User {{id: $id}}) WHERE u.status <> 'removed'

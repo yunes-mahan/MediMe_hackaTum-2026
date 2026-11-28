@@ -1,0 +1,209 @@
+{
+  "id": "berger-brustenge",
+  "seed_version": 13,
+  "title": "Chest tightness on the stairs",
+  "language": "en",
+  "specialty": "innere-medizin",
+  "tasks": [
+    "history-taking"
+  ],
+  "difficulty": 1,
+  "summary": "Internal medicine outpatient clinic. 58-year-old man with pressure in his chest on exertion for a few weeks.",
+  "student_task": "Take a focused history of Mr Berger's complaint, then summarise and explain what happens next.",
+  "hint": "Take a focused history of his chest symptoms.",
+  "visit": {
+    "type": "new",
+    "reason": "Chest pressure when climbing stairs, GP sent me",
+    "booked_as": "GP referral"
+  },
+  "findings": [
+    {
+      "id": "heart",
+      "kind": "sound",
+      "title": "Heart sounds",
+      "trigger": "the doctor asks to listen to the heart (he holds the phone to his chest)",
+      "file": "heart.mp3"
+    }
+  ],
+  "patient": {
+    "name": "Klaus Berger",
+    "age": 58,
+    "sex": "male",
+    "occupation": "Warehouse manager",
+    "emotional_state": "plays the symptoms down but is secretly worried, because his father died of a heart attack",
+    "health_literacy": "medium",
+    "speech_style": "brief, matter-of-fact, a little impatient; answers closed questions with just yes or no",
+    "background": "Married, two grown-up children. Works long hours, hardly any exercise. His wife pushed him to make the appointment.",
+    "talkativeness": "brief",
+    "filler_words": "few",
+    "mood_shift": "Opens up and admits he is worried once the doctor takes him seriously."
+  },
+  "languages": [
+    {
+      "code": "en",
+      "proficiency": "native"
+    }
+  ],
+  "chart": [
+    {
+      "kind": "letter",
+      "title": "Referral from the GP",
+      "content": "Referred for assessment of chest discomfort on exertion. Known hypertension. Please assess."
+    },
+    {
+      "kind": "vitals",
+      "title": "Vital signs today",
+      "content": "BP 152/94 mmHg, pulse 78/min regular, SpO2 97 %, temperature 36.8 °C, BMI 29"
+    },
+    {
+      "kind": "medication",
+      "title": "Medication list",
+      "content": "Ramipril 5 mg once daily (morning)"
+    }
+  ],
+  "facts": [
+    {
+      "category": "symptom",
+      "text": "For about six weeks, pressure behind the breastbone when climbing two flights of stairs or carrying heavy boxes.",
+      "disclosure": "volunteered"
+    },
+    {
+      "category": "symptom",
+      "text": "The pressure sometimes spreads into the left arm and goes away after two or three minutes of rest.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "symptom",
+      "text": "No symptoms at rest or at night. Slightly short of breath on exertion, no fever, no cough.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "history",
+      "text": "High blood pressure for five years. Cholesterol was 'a bit high' two years ago, never treated.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "medication",
+      "text": "Takes ramipril in the morning but forgets it about twice a week.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "allergy",
+      "text": "No known allergies.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "family",
+      "text": "His father died of a heart attack at 61.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "text": "Has smoked about a pack a day for 35 years. Drinks three or four beers at the weekend.",
+      "disclosure": "on_ask"
+    },
+    {
+      "category": "concern",
+      "text": "Is afraid of having a heart attack like his father, but only says so once he feels taken seriously.",
+      "disclosure": "after_trust"
+    },
+    {
+      "category": "expectation",
+      "text": "Wants to get back to work quickly and avoid a long hospital stay.",
+      "disclosure": "on_ask"
+    }
+  ],
+  "solution": {
+    "diagnosis": "Stable angina pectoris, suspected coronary artery disease",
+    "differentials": [
+      "Acute coronary syndrome (if symptoms at rest)",
+      "Gastro-oesophageal reflux disease",
+      "Musculoskeletal chest pain",
+      "Pulmonary embolism"
+    ],
+    "key_facts": [
+      "Exertional retrosternal pressure for six weeks",
+      "Radiation to the left arm",
+      "Relief with rest",
+      "No symptoms at rest",
+      "Smoker, about 35 pack-years",
+      "Hypertension, untreated high cholesterol",
+      "Father died of a heart attack at 61",
+      "Irregular ramipril use",
+      "Fear of a heart attack"
+    ],
+    "management": "ECG, bloods (troponin, lipids, HbA1c), exercise test or stress imaging, coronary angiography if indicated. Consider aspirin and a statin, GTN spray for attacks. Stop smoking, control blood pressure. Explain warning signs: pain at rest or lasting more than 15 minutes means calling the emergency number (112).",
+    "communication_steps": [
+      "Open start despite brief answers",
+      "Clarify the symptom in a structured way",
+      "Ask about risk factors",
+      "Notice and address the fear of a heart attack",
+      "Explain warning signs"
+    ]
+  },
+  "checklist_extra": [
+    {
+      "id": "red-flags-chest",
+      "weight": 2,
+      "text_en": "Asks about pain at rest, duration over 15 minutes, sweating or nausea",
+      "text_de": "Fragt nach Ruhebeschwerden, Dauer über 15 Minuten, Schweiß oder Übelkeit"
+    },
+    {
+      "id": "warning-signs",
+      "weight": 2,
+      "text_en": "Tells the patient when to call the emergency number",
+      "text_de": "Erklärt, wann der Patient den Notruf wählen soll"
+    }
+  ],
+  "simulation": {
+    "voice": "ash",
+    "speed": 1.0,
+    "disclosure_strictness": "normal",
+    "opening_line": "Hello. My wife said I should come and get this checked.",
+    "time_limit_minutes": 12
+  },
+  "scenarios": [
+    {
+      "id": "downplays",
+      "situation": "At the start, after your open question.",
+      "patient_says": "Oh, it's nothing really. My wife always worries straight away.",
+      "good_points": [
+        "Still takes the symptoms seriously",
+        "Acknowledges his wife's concern without judging",
+        "Invites him to tell more with an open question"
+      ],
+      "pitfalls": [
+        "Laughing along or playing it down",
+        "Firing off a list of closed questions"
+      ]
+    },
+    {
+      "id": "father",
+      "situation": "You asked about his family.",
+      "patient_says": "My father died of a heart attack at 61. Well. I'm 58 now.",
+      "good_points": [
+        "Picks up the hidden worry",
+        "Names the feeling (e.g. 'That seems to be on your mind')",
+        "Asks what worries him most"
+      ],
+      "pitfalls": [
+        "Reassuring straight away ('I'm sure it's nothing')",
+        "Only listing risk figures"
+      ]
+    },
+    {
+      "id": "work",
+      "situation": "At the end, after you have suggested more tests.",
+      "patient_says": "Do we really need all that? I can't just take time off work.",
+      "good_points": [
+        "Shows understanding for his work situation",
+        "Explains briefly and clearly why the tests matter",
+        "Looks for a workable plan together and names the warning signs"
+      ],
+      "pitfalls": [
+        "Pressuring or scaring him",
+        "Ignoring his concern"
+      ]
+    }
+  ]
+}

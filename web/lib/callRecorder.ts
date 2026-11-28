@@ -2,7 +2,7 @@ import { CallCompositor, type CallScene } from "@/lib/callCompositor";
 
 /**
  * Records the call in the browser: both voices mixed, and optionally a video of
- * the call (interviewer tile + your camera, see CallCompositor). The result is a
+ * the call (patient tile + your camera, see CallCompositor). The result is a
  * local blob URL, never uploaded.
  */
 

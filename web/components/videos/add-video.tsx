@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { putToBlob } from "@/lib/blobUpload";
+import { putFile } from "@/lib/fileUpload";
 import { Button } from "@/components/ui/button";
-import { Field, TextInput } from "@/components/contribute/fields";
+import { Field, TextInput } from "@/components/form/fields";
+import { errorText } from "@/components/auth/auth-form";
 
 const MAX_BYTES = 500 * 1024 * 1024;
 
@@ -46,8 +47,8 @@ function readVideo(file: File): Promise<Meta> {
   });
 }
 
-/** Admins: add a tip video, general (company null) or for one company. */
-export function AddVideo({ company, onClose }: { company: string | null; onClose: () => void }) {
+/** Add a tip video (people with Add videos). */
+export function AddVideo({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const posterRef = useRef<HTMLInputElement>(null);
@@ -97,7 +98,6 @@ export function AddVideo({ company, onClose }: { company: string | null; onClose
       const created = await api.createVideo({
         title: title.trim(),
         description: description.trim() || null,
-        company,
         duration_s: meta.duration,
         width: meta.width,
         height: meta.height,
@@ -106,8 +106,8 @@ export function AddVideo({ company, onClose }: { company: string | null; onClose
         poster_type: posterType,
         consent: true,
       });
-      await putToBlob(created.poster.url, created.poster.headers, poster);
-      await putToBlob(created.video.url, created.video.headers, file, setProgress);
+      await putFile(created.poster.url, created.poster.headers, poster);
+      await putFile(created.video.url, created.video.headers, file, setProgress);
       await api.completeVideo(created.id);
       await queryClient.invalidateQueries({ queryKey: ["videos"] });
       onClose();
@@ -121,7 +121,7 @@ export function AddVideo({ company, onClose }: { company: string | null; onClose
   const busy = progress !== null;
   return (
     <div className="space-y-3 rounded-lg border bg-muted/30 p-4 text-sm">
-      <p className="font-medium">{company ? `Add a video about ${company}` : "Add a general interview tip video"}</p>
+      <p className="font-medium">Add a tip video</p>
       <input ref={fileRef} type="file" accept="video/mp4" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
       <input
         ref={posterRef}
@@ -171,6 +171,51 @@ export function AddVideo({ company, onClose }: { company: string | null; onClose
           )}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Add a tip video by YouTube link. It plays in a privacy-enhanced embed; nothing is uploaded. */
+export function AddYouTube({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const add = useMutation({
+    mutationFn: () => api.addYouTubeVideo({ url: url.trim(), title: title.trim(), description: description.trim() || null }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["videos"] });
+      onClose();
+    },
+  });
+  return (
+    <div className="space-y-3 rounded-2xl border p-4 text-sm">
+      <p className="font-medium">Add a YouTube video</p>
+      <Field label="YouTube link">
+        {(id, invalid) => (
+          <TextInput id={id} invalid={invalid} value={url} onChange={setUrl} placeholder="https://www.youtube.com/watch?v=…" />
+        )}
+      </Field>
+      <Field label="Title">
+        {(id, invalid) => <TextInput id={id} invalid={invalid} value={title} onChange={setTitle} maxLength={100} />}
+      </Field>
+      <Field label="Description (optional)">
+        {(id, invalid) => (
+          <TextInput id={id} invalid={invalid} value={description} onChange={setDescription} maxLength={200} />
+        )}
+      </Field>
+      <p className="text-xs text-muted-foreground">
+        Plays from YouTube in privacy-enhanced mode: YouTube sets no cookies until someone presses play.
+      </p>
+      {add.error && <p className="text-destructive">{errorText(add.error)}</p>}
+      <div className="flex gap-2">
+        <Button onClick={() => add.mutate()} disabled={!url.trim() || !title.trim() || add.isPending}>
+          {add.isPending ? "Adding…" : "Add"}
+        </Button>
+        <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
       </div>

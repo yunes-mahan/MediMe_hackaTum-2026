@@ -1,0 +1,5 @@
+- [x] 1.1 YouTube link parsing, add route, embed on play, featured flag; tests
+- [x] 1.2 Example video in setup
+- [x] 1.3 Video card embed, YouTube form, Start here prefers the featured video, admin toggle
+- [x] 1.4 Screenshots without browser errors
+- [ ] 1.5 User tests; then commit

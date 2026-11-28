@@ -16,8 +16,11 @@ logger = logging.getLogger(__name__)
 DRIVER_OPTIONS = {
     # Idle longer than this: checked with a cheap round trip before use.
     "liveness_check_timeout": 30,
-    # Replaced well before Aura's idle limit.
+    # Recycled every few minutes so a restarted database is picked up cleanly.
     "max_connection_lifetime": 300,
+    # "Label/property does not exist yet" is normal on a fresh database; real
+    # warnings (performance, deprecation) still show.
+    "notifications_disabled_classifications": ["UNRECOGNIZED"],
 }
 
 
