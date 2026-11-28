@@ -1,0 +1,57 @@
+schema: spec-driven
+
+# Project context: what an agent cannot infer by reading the code.
+context: |
+  ## Purpose
+  Communication training for medical students (hackathon project). Students
+  talk to AI patients (live voice call or text/voice Practice), as a doctor
+  would, and get feedback. Started as a copy of the interview-prep app
+  (Reply interview practice); the specs in openspec/specs still describe that
+  app until each change rewrites them.
+
+  ## Users & roles
+  - Student: practises history taking, breaking bad news, consent, etc.
+    Main user. Sees which patients are done (score 70 or more).
+  - Tutor / professor: receives shared sessions (feedback or exam) and grades them.
+  - Admin: manages patient cases, their simulation settings and prompts.
+
+  ## Domain model (target)
+  - Specialty (was Company) -> PatientCase (was Role) -> CommunicationTask
+    (history taking, breaking bad news (SPIKES), informed consent, shared
+    decision making, medication counselling, difficult emotions, lifestyle).
+  - A case has: personality, spoken languages with proficiency (patients may
+    speak poor German or English), chart the student sees before the call
+    (history, documents), case facts with a disclosure rule (volunteered /
+    on ask / after trust), a solution (diagnosis, differentials, key facts,
+    management; only for the grader, never for the voice model), a
+    checklist (Calgary-Cambridge / SPIKES), simulation settings per case.
+  - Live call: the case is read from the graph once at session start and
+    turned into the patient prompt (no tool lookups during the call: no lag).
+  - All patient cases are fictional. Never real patient data.
+
+  ## Tech stack
+  - Backend: FastAPI (Python 3.12, uv), async Neo4j driver, Pydantic.
+    Cypher only in app/graph/repositories/; routers handle HTTP only.
+  - Frontend: Next.js 16 App Router, TypeScript, Tailwind, shadcn/ui (Base UI),
+    TanStack Query, pnpm (run via ./node_modules/.bin/...).
+  - Everything local: Neo4j, API and web in containers (podman compose),
+    files on a local volume, local registration and login.
+  - AI: OpenAI API with an API key from .env (placeholder until provided);
+    every model name is a setting.
+  - UI and patients: German and English.
+
+  ## Conventions
+  - Explain what and why first, get approval, then build. One step at a time.
+  - Every change is an OpenSpec change; tick a task only when verified.
+  - Commit only after the user has tested and confirmed; every commit builds.
+  - Never log or commit secrets (.env, API keys).
+  - UI copy: concise, no AI-sounding phrasing, no em-dashes.
+
+# Per-artifact rules
+rules:
+  proposal:
+    - Keep the Why section concrete, naming the student or tutor pain this addresses.
+    - State what is out of scope.
+  tasks:
+    - Group tasks by area (backend / frontend / infra / specs).
+    - Each leaf task should be small enough to complete and verify in one sitting.

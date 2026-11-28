@@ -1,0 +1,12 @@
+# Only what the image needs goes in: pyproject.toml, uv.lock, app/, scripts/.
+# Secrets and local state never do.
+.env
+.env.*
+!.env.example
+.venv
+tests
+.pytest_cache
+**/__pycache__
+**/*.pyc
+Dockerfile
+.dockerignore

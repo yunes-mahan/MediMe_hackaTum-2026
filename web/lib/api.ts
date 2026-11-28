@@ -1,0 +1,1241 @@
+/**
+ * Typed API client for the Interview Prep backend.
+ */
+
+import { apiScopes, getApiToken, getMsal } from "@/lib/auth";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+if (!API_URL) {
+  throw new Error("NEXT_PUBLIC_API_URL is not set. Add it to .env.local");
+}
+
+// ---------- Types ----------
+
+// Must match the backend allowlist in api/app/schemas/language.py.
+export const LANGUAGES = {
+  en: "English",
+  de: "German",
+  it: "Italian",
+} as const;
+
+export type Language = keyof typeof LANGUAGES;
+
+export type LanguageSource =
+  | "user"
+  | "interviewer"
+  | "project"
+  | "role"
+  | "company"
+  | "default";
+
+// ---------- Accounts ----------
+
+export type AccountRole = "admin" | "user";
+export type AccountStatus = "invited" | "active" | "disabled" | "removed";
+
+/** What an account may do in the admin area (practice, interviews and contributing are open to all). */
+export type Permission =
+  | "videos.add"
+  | "videos.remove"
+  | "knowledge.edit"
+  | "knowledge.delete"
+  | "accounts.manage"
+  | "maintenance";
+
+/** Global permissions plus, for videos and knowledge, single companies. */
+export type Grants = {
+  permissions: Permission[];
+  /** Company name -> permissions for that company only. */
+  company_permissions: Record<string, Permission[]>;
+};
+
+export type AppUser = Grants & {
+  id: string;
+  email: string | null;
+  name: string | null;
+  /** Kept for older data; access follows the permissions. */
+  role: AccountRole;
+  status: AccountStatus;
+  invited_by: string | null;
+  invited_at: string | null;
+  last_sign_in: string | null;
+};
+
+export type ActivityEntry = {
+  id: string;
+  at: string;
+  actor_id: string;
+  /** "removed account" when the person no longer has one. */
+  actor_name: string;
+  /** e.g. question.edit, video.remove, account.permissions */
+  action: string;
+  item_kind: string;
+  item_id: string;
+  item_label: string | null;
+  company: string | null;
+  /** For edits: field -> [old, new]; for permissions: before/after. */
+  changes: Record<string, unknown> | null;
+};
+
+export type AccountCreated = { user: AppUser; email_sent: boolean; message: string };
+
+// ---------- Knowledge dashboard (admins) ----------
+
+export type KnowledgeOverview = {
+  industries: number;
+  companies: number;
+  roles: number;
+  interviewers: number;
+  questions: number;
+  questions_by_source: Record<string, number>;
+  questions_by_type: Record<string, number>;
+};
+
+export type AdminQuestion = {
+  id: string;
+  text: string;
+  type: QuestionType | null;
+  difficulty: number | null;
+  source: "real_interview" | "contributed" | "web";
+  borrow_scope: "generic" | "industry" | "company" | null;
+  /** Language the question is written in; null = not known yet. */
+  language: Language | null;
+  follow_ups: string[];
+  has_image: boolean;
+  has_code: boolean;
+  company: string;
+  /** null = asked in all roles of the company */
+  role_id: string | null;
+  role_title: string | null;
+  reports: number;
+  updated_at: string | null;
+};
+
+export type AdminQuestionFilters = {
+  industry?: string;
+  company?: string;
+  role_id?: string;
+  type?: string;
+  source?: string;
+  has_image?: boolean;
+  has_code?: boolean;
+  search?: string;
+  page?: number;
+};
+
+export type AdminCompany = { name: string; industry: string | null; website: string | null; hq: string | null; roles: number; questions: number };
+export type AdminRole = { id: string; title: string; seniority: string | null; description: string | null; company: string; questions: number; interviewers: number };
+export type AdminInterviewer = { id: string; name: string; title: string | null; company: string | null; questions: number };
+export type AdminTip = {
+  id: string;
+  text: string;
+  kind: TipKind;
+  language: Language | null;
+  times_reported: number;
+  company: string;
+  /** null = for the whole company */
+  role_id: string | null;
+  role_title: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+export type GraphNode = { id: string; kind: "industry" | "company" | "role" | "interviewer" | "question"; label: string; ref: string; type?: string | null };
+export type KnowledgeGraph = { nodes: GraphNode[]; edges: { source: string; target: string; type: string }[]; truncated: boolean; total_nodes: number };
+
+// ---------- History ----------
+
+/** Keep interviews 30 or 90 days, or null = until deleted. */
+export type RetentionDays = 30 | 90 | null;
+
+export type HistoryItem = {
+  id: string;
+  started_at: string;
+  duration_ms: number | null;
+  language: Language | null;
+  company_name: string | null;
+  role_title: string | null;
+  interviewer_name: string | null;
+  has_report: boolean;
+  has_recording: boolean;
+  expires_at: string | null;
+};
+
+export type HistoryDetail = HistoryItem & {
+  transcript: TranscriptLinePayload[];
+  /** The report saved after the call; never generated by opening the history. */
+  report: InterviewFeedbackResponse | null;
+};
+
+export type Person = { id: string; name: string | null; email: string | null };
+
+export type PeerRequestStatus = "open" | "answered" | "declined";
+
+export type PeerRequest = {
+  id: string;
+  reviewer_id: string;
+  /** null = the colleague's account was removed */
+  reviewer_name: string | null;
+  status: PeerRequestStatus;
+  /** 1 to 5; null = not answered, or answered before ratings existed */
+  rating: number | null;
+  feedback: string | null;
+  created_at: string;
+  answered_at: string | null;
+  edited_at: string | null;
+};
+
+export type MyPeerRequest = Omit<PeerRequest, "reviewer_id" | "reviewer_name">;
+
+export type SharedItem = {
+  session_id: string;
+  owner_name: string | null;
+  company_name: string | null;
+  role_title: string | null;
+  started_at: string;
+  request: MyPeerRequest;
+};
+
+export type SharedDetail = HistoryDetail & { owner_name: string | null; request: MyPeerRequest };
+
+export type AppNotification = {
+  id: string;
+  kind: "asked" | "answered" | "declined";
+  session_id: string;
+  actor_name: string | null;
+  company_name: string | null;
+  role_title: string | null;
+  /** Current stars, for "answered" */
+  rating: number | null;
+  created_at: string;
+  read: boolean;
+};
+
+export type LanguageDefault = {
+  language: Language;
+  source: LanguageSource;
+};
+
+export type Company = {
+  name: string;
+  industry: string | null;
+  website: string | null;
+  hq: string | null;
+};
+
+export type Role = {
+  id: string;
+  title: string;
+  seniority: string | null;
+  description: string | null;
+  /** Skills colleagues shared on this role. */
+  skills: string[];
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  focus: string | null;
+  tech_stack: string[];
+};
+
+export type Interviewer = {
+  id: string;
+  name: string;
+  title: string | null;
+  notes: string | null;
+  persona_name: string | null;
+};
+
+/** Languages a question's code can be in (matches the API). */
+export const CODE_LANGUAGES = {
+  python: "Python",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  java: "Java",
+  csharp: "C#",
+  sql: "SQL",
+  bash: "Bash",
+  other: "Other",
+} as const;
+export type CodeLanguage = keyof typeof CODE_LANGUAGES;
+
+/** What a question shows the candidate in the live call: an image and/or code. */
+export type QuestionMaterial = {
+  image_id: string | null;
+  code: string | null;
+  code_language: CodeLanguage | null;
+};
+
+export type Question = {
+  id: string;
+  text: string;
+  type: string;
+  difficulty: number | null;
+  source_level: string;
+  /** Provenance, ranked: real_interview > contributed > web (unverified). */
+  source: "real_interview" | "contributed" | "web";
+  source_urls: string[];
+  /** Set when the role had too few questions and this one is asked for the same job elsewhere. */
+  borrowed_from: { company: string; role_title: string } | null;
+  /** Image the question refers to, e.g. "the plot below" (load with useImageUrl). */
+  image_id: string | null;
+  image_description: string | null;
+  /** Code the candidate is shown, verbatim (never run). */
+  code_snippet: string | null;
+  code_language: CodeLanguage | null;
+  /** Asked right after it, in order; they share its image and code. */
+  follow_ups: string[];
+  total_reports: number;
+  asked_by_this_interviewer: number;
+};
+
+export type InterviewerContext = {
+  id: string;
+  name: string;
+  title: string | null;
+  notes: string | null;
+  persona_name: string | null;
+  persona_system_prompt: string | null;
+};
+
+/** Selectable interview lengths in minutes (Azure ends voice sessions at 30). */
+export const INTERVIEW_MINUTES = [5, 15, 20, 30] as const;
+export type InterviewMinutes = (typeof INTERVIEW_MINUTES)[number];
+export const DEFAULT_INTERVIEW_MINUTES: InterviewMinutes = 20;
+
+export type SessionStartRequest = {
+  role_id: string;
+  project_id?: string | null;
+  interviewer_id?: string | null;
+  question_limit?: number;
+  /** Interview length; questions are planned for it and question_limit is ignored. */
+  duration_minutes?: InterviewMinutes | null;
+  language?: Language | null;
+  /** What the candidate knows about the job/project (notes or a pasted posting). */
+  project_context?: string | null;
+  /** Skills and technologies the job needs. */
+  skills?: string[];
+  /** Also add `skills_to_share` to the role for colleagues. */
+  save_skills_to_role?: boolean;
+  /** The subset of skills to share (not the selected project's own technologies). */
+  skills_to_share?: string[];
+  /** Also save these details as a new project of the role. */
+  save_as_project?: { name: string; focus?: string | null; tech_stack?: string[] } | null;
+};
+
+/** Project details read from an uploaded document. A draft: nothing is saved. */
+export type ProjectDraft = {
+  name: string;
+  focus: string;
+  tech_stack: string[];
+  skills: string[];
+  notes: string;
+  truncated: boolean;
+};
+
+/** How many questions an interview for a role could use right now. */
+export type Availability = {
+  own: number;
+  borrowable: number;
+  sources: string[];
+  family: string | null;
+};
+
+export type InterviewerDisplay = {
+  name: string;
+  title: string;
+  voice_gender: "female" | "male";
+};
+
+/** What the pre-join screen shows. */
+export type SessionInfo = {
+  session_id: string;
+  company_name: string;
+  role_id: string;
+  role_title: string;
+  language: Language;
+  interviewer: InterviewerDisplay;
+  question_count: number;
+  /** Planned length; null for older sessions with a fixed number of questions. */
+  duration_minutes: number | null;
+  ended: boolean;
+  /** What colleagues shared about the company and role, most reported first. */
+  good_to_know: GoodToKnowItem[];
+};
+
+/** Good to know: what they value, how the interview runs, how to prepare. */
+export type TipKind = "values" | "format" | "preparation";
+export const TIP_KINDS: Record<TipKind, string> = {
+  values: "What they value",
+  format: "How it runs",
+  preparation: "How to prepare",
+};
+
+/** Shared knowledge about a company or role that is not a question. */
+export type GoodToKnowItem = {
+  id: string;
+  text: string;
+  kind: TipKind;
+  times_reported: number;
+  scope: "company" | "role";
+};
+
+/** A Good to know entry as typed or found in the notes, before saving. */
+export type TipIn = { text: string; kind: TipKind; language?: Language | null };
+
+export type SessionStartResponse = {
+  session_id: string;
+  created_at: string;
+  role_id: string;
+  project_id: string | null;
+  language: Language;
+  language_source: LanguageSource;
+  interviewer: InterviewerContext | null;
+  interviewer_display: InterviewerDisplay;
+  questions: Question[];
+};
+
+export type RoleQuestions = {
+  role_id: string;
+  role_title: string;
+  company_name: string;
+  interviewer: InterviewerContext | null;
+  questions: Question[];
+  /** Every question of the role, its projects and the company's for all roles. */
+  total_own: number | null;
+};
+
+export type FeedbackRequest = {
+  question_id: string;
+  question_text: string;
+  /** Set when question_text is a follow-up of this main question. */
+  main_question?: string | null;
+  image_description?: string | null;
+  code_snippet?: string | null;
+  code_language?: CodeLanguage | null;
+  answer_text: string;
+  role_id: string;
+  role_title?: string | null;
+  company_name?: string | null;
+  interviewer_persona_prompt?: string | null;
+  answer_mode?: "text" | "voice";
+};
+
+export type FeedbackResponse = {
+  overall_score: number;
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  suggested_next_line: string;
+};
+
+export type EndReason = "completed" | "user_left" | "connection_lost";
+
+export type TranscriptLinePayload = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  interrupted: boolean;
+  started_at_ms: number | null;
+  ended_at_ms: number | null;
+};
+
+export type SessionEndRequest = {
+  end_reason: EndReason;
+  duration_ms: number;
+  transcript: TranscriptLinePayload[];
+};
+
+export type SessionEndResponse = {
+  session_id: string;
+  ended_at: string;
+  end_reason: EndReason;
+  already_ended: boolean;
+};
+
+export type TranscriptionTokenResponse = {
+  client_secret: string;
+  expires_at: string;
+  webrtc_url: string;
+};
+
+export type DeliveryMetrics = {
+  candidate_turns: number;
+  candidate_words: number;
+  candidate_speaking_ms: number;
+  avg_response_latency_ms: number | null;
+  long_pauses: number;
+  fragmented_turns: number;
+  filler_count: number;
+  dont_know_count: number;
+};
+
+export type SectionFeedback = { score: number | null; feedback: string };
+
+export type QuestionFeedback = {
+  question_id: string;
+  position: number;
+  question_text: string;
+  asked: boolean;
+  relevance: number | null;
+  quality: number | null;
+  answer_summary: string;
+  strengths: string[];
+  gaps: string[];
+  better_answer_hint: string;
+  /** The image shown with the question, for reviewing the answer. */
+  image_id: string | null;
+  image_description: string | null;
+  code_snippet: string | null;
+  code_language: CodeLanguage | null;
+  follow_ups: string[];
+  /** One per follow-up, in order; empty in feedback saved before follow-ups were graded. */
+  follow_up_feedback: FollowUpFeedback[];
+  /** The question bank's wording, when the question was translated for this interview. */
+  original_text?: string | null;
+};
+
+export type FollowUpFeedback = {
+  number: number;
+  asked: boolean;
+  score: number | null;
+  answer_summary: string;
+  better_answer_hint: string;
+};
+
+export type InterviewFeedback = {
+  overall_score: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  introduction: SectionFeedback;
+  questions: QuestionFeedback[];
+  delivery: { score: number; observations: string[] };
+  candidate_questions: SectionFeedback;
+};
+
+export type InterviewFeedbackResponse = {
+  session_id: string;
+  generated_at: string;
+  model: string;
+  language: Language;
+  metrics: DeliveryMetrics;
+  feedback: InterviewFeedback;
+};
+
+export type RealtimeTokenResponse = {
+  client_secret: string;
+  expires_at: string;
+  webrtc_url: string;
+  deployment: string;
+  voice: string;
+  /** Planned length; the time-up notice is sent 1 minute before. Null = no limit. */
+  duration_minutes: number | null;
+  /** Question position -> what show_material puts on the main stage. */
+  question_materials: Record<string, QuestionMaterial>;
+};
+
+// ---------- Contributions ----------
+
+export type Seniority = "Intern" | "Junior" | "Mid" | "Senior" | "Lead" | "Principal";
+export const SENIORITIES: Seniority[] = ["Intern", "Junior", "Mid", "Senior", "Lead", "Principal"];
+
+export type QuestionType = "behavioral" | "technical" | "system_design" | "case";
+export const QUESTION_TYPES: Record<QuestionType, string> = {
+  behavioral: "Behavioral",
+  technical: "Technical",
+  system_design: "System design",
+  case: "Case",
+};
+
+export type EntityKind = "company" | "role" | "project" | "interviewer" | "question";
+export type EntityRef = { kind: EntityKind; id: string; name: string };
+export type ResolvedRef = EntityRef & { created: boolean };
+
+export type CompanyIn = {
+  name: string;
+  industry?: string | null;
+  website?: string | null;
+  hq?: string | null;
+  language?: Language | null;
+};
+export type RoleIn = {
+  title: string;
+  seniority?: Seniority | null;
+  description?: string | null;
+  language?: Language | null;
+};
+export type ProjectIn = {
+  name: string;
+  focus?: string | null;
+  tech_stack?: string[];
+  language?: Language | null;
+};
+export type QuestionDraft = {
+  text: string;
+  image_id?: string | null;
+  image_description?: string | null;
+  code_snippet?: string | null;
+  code_language?: CodeLanguage | null;
+  follow_ups?: string[];
+  /** Existing question this is the same as; it then counts as asked again. */
+  merge_into?: string | null;
+  type: QuestionType;
+  difficulty?: number | null;
+  asked_in_real_interview: boolean;
+  /** Everyone who asked it (a panel), max 3. */
+  interviewers?: ({ existing_id: string } | { new_name: string })[];
+  date?: string | null;
+  note?: string | null;
+  /** Language the question is written in; never translated. */
+  language?: Language | null;
+  /** The contributor's advice on how to answer it. */
+  answer_tip?: string | null;
+};
+
+/** One role of a submission with its questions and Good to know entries. */
+export type RoleGroupIn = {
+  role: { existing_id: string } | { new: RoleIn };
+  project?: { existing_id: string } | { new: ProjectIn } | null;
+  questions: QuestionDraft[];
+  tips?: TipIn[];
+  find_on_web?: boolean;
+};
+
+/** Everything from the contribute page: one company, 1-5 roles, saved in one transaction. */
+export type ContributionBundle = {
+  company: { existing: string } | { new: CompanyIn };
+  roles: RoleGroupIn[];
+  /** Good to know for the whole company. */
+  company_tips?: TipIn[];
+  /** Asked in every role at the company; stored once. */
+  company_questions?: QuestionDraft[];
+  /** Becomes the default language of roles that have none yet. */
+  interview_language?: Language | null;
+};
+
+export type RoleGroupResult = {
+  role: ResolvedRef;
+  project: ResolvedRef | null;
+  questions_created: EntityRef[];
+  /** Same as an existing question: counted as reported again. */
+  questions_merged: (EntityRef & { submitted_text: string; times_reported: number })[];
+  research_job_id: string | null;
+  /** Why web research did not start (e.g. already searched in the last 24h). */
+  research_note: string | null;
+};
+
+export type ContributionResult = {
+  company: ResolvedRef;
+  roles: RoleGroupResult[];
+  /** Questions for all roles of the company. */
+  company_questions_created: EntityRef[];
+  company_questions_merged: RoleGroupResult["questions_merged"];
+  tips_added: number;
+  /** Same as an existing entry: counted as reported again. */
+  tips_merged: number;
+};
+
+export type ResearchJob = {
+  id: string;
+  status: "running" | "done" | "failed" | "cancelled";
+  role_id: string;
+  role_title: string;
+  company: string;
+  found: number;
+  saved: number;
+  merged: number;
+  /** Web pages the search looked at (0 for older jobs). */
+  pages: number;
+  /** Found but not saved, per reason (all 0 for older jobs). */
+  dropped: { generic: number; other_role: number; unverified_source: number; low_confidence: number };
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+};
+
+// Duplicate checks before saving (nothing is saved).
+export type Verdict = { same: boolean; confidence: number; reason: string };
+export type NameMatch = { existing: string; existing_label: string; verdict: Verdict };
+export type NameCheck = { exact: boolean; match: NameMatch | null };
+export type QuestionMatch = {
+  id: string;
+  text: string;
+  source: string | null;
+  cosine: number;
+  verdict: Verdict;
+};
+
+/** What the model found in an uploaded file. A draft: nothing is saved. */
+export type ExtractionDraft = {
+  company_name: string | null;
+  company_exists: boolean;
+  /** Only set for a new company / role, and only when the text states it. */
+  company_industry: string | null;
+  company_hq: string | null;
+  company_website: string | null;
+  /** Roles the notes give questions or facts for; questions and tips point here with role_index. */
+  roles: { title: string; seniority: Seniority | null; existing_id: string | null }[];
+  /** Only when the document names no role: likely roles from the questions, existing ones first. */
+  role_suggestions: { title: string; reason: string; existing_role_id: string | null }[];
+  interview_language: Language | null;
+  /** stated = the text says so; notes = the language the notes are written in. */
+  language_source: "stated" | "notes";
+  /** Possibly interviewers, but the text doesn't say (e.g. only in the file name): ask the user. */
+  unclear_names: string[];
+  /** Good to know entries; role_index null = for the whole company. */
+  tips: (TipIn & { role_index: number | null })[];
+  questions: {
+    text: string;
+    language: Language | null;
+    /** Index in roles; null = asked in all roles at the company. */
+    role_index: number | null;
+    answer_tip: string | null;
+    type: QuestionType;
+    asked_in_real_interview: boolean;
+    interviewer_names: string[];
+    follow_ups: string[];
+    date: string | null;
+    note: string | null;
+    image_id: string | null;
+    image_description: string | null;
+    code_snippet: string | null;
+    code_language: CodeLanguage | null;
+    /** Indentation was lost in the document and rebuilt: the contributor should check it. */
+    code_indentation_restored: boolean;
+  }[];
+  truncated: boolean;
+};
+
+// ---------- Low-level fetch wrapper ----------
+
+/** One FastAPI validation error (422). */
+export type ValidationIssue = { loc: (string | number)[]; msg: string };
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    /** Parsed response body, e.g. { detail } or a 409 { detail, existing }. */
+    public body: unknown,
+  ) {
+    super(`API ${status}: ${ApiError.describe(body)}`);
+  }
+
+  /** Field-level issues for 422 responses, empty otherwise. */
+  get issues(): ValidationIssue[] {
+    const detail = (this.body as { detail?: unknown })?.detail;
+    return this.status === 422 && Array.isArray(detail)
+      ? (detail as ValidationIssue[])
+      : [];
+  }
+
+  private static describe(body: unknown): string {
+    const detail = (body as { detail?: unknown })?.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return (detail as ValidationIssue[])
+        .map((d) => `${d.loc.at(-1)}: ${d.msg}`)
+        .join("; ");
+    }
+    return "Request failed";
+  }
+}
+
+const SIGN_IN_RETRY_KEY = "signInRetryAt";
+
+function recentlyRedirected(): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(SIGN_IN_RETRY_KEY) ?? 0);
+    if (Date.now() - last < 2 * 60_000) return true;
+    sessionStorage.setItem(SIGN_IN_RETRY_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: allow the redirect; MSAL itself needs storage anyway.
+  }
+  return false;
+}
+
+/** fetch() to the API with the signed-in user's token. */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  // FormData sets its own multipart Content-Type (with boundary); never override it.
+  const isForm = init?.body instanceof FormData;
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      ...(isForm || !init?.body ? {} : { "Content-Type": "application/json" }),
+      Authorization: `Bearer ${await getApiToken()}`,
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (response.status === 401 && !recentlyRedirected()) {
+    // The sign-in ended (expired or revoked): sign in again; this page reloads after.
+    await getMsal().loginRedirect({ scopes: apiScopes });
+  }
+  // A 401 right after a fresh sign-in means the API refuses this token: show the
+  // error instead of bouncing between the app and the sign-in page forever.
+  return response;
+}
+
+/** Changes with no body back (204) or one the caller ignores; errors as ApiError. */
+async function change(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<void> {
+  const response = await apiFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!response.ok) {
+    throw new ApiError(response.status, await response.json().catch(() => ({ detail: response.statusText })));
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiFetch(path, init);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ detail: response.statusText }));
+    throw new ApiError(response.status, body);
+  }
+  return response.json() as Promise<T>;
+}
+
+// ---------- Endpoints ----------
+
+export type UploadedImage = {
+  image_id: string;
+  description: string;
+  width: number;
+  height: number;
+};
+
+export type CleanupRun = {
+  id: string;
+  /** job = nightly job, api = inside the running API */
+  source: "job" | "api";
+  started_at: string;
+  duration_ms: number;
+  status: "ok" | "failed";
+  expired_sessions: number;
+  deleted_recordings: number;
+  orphaned_recordings: number;
+  old_notifications: number;
+  error: string | null;
+};
+
+export type CleanupStatus = {
+  /** Newest first */
+  runs: CleanupRun[];
+  last_success_at: string | null;
+  /** No successful run in the last 48 hours */
+  overdue: boolean;
+};
+
+/** The certificate the API signs in to Microsoft Graph with (invitations, account changes). */
+export type GraphCertificateStatus = {
+  /** Graph sign-in works right now */
+  ok: boolean;
+  /** SHA-1 of the version in use, as shown in the Entra portal */
+  thumbprint: string | null;
+  expires_on: string | null;
+  /** A renewed version exists but is not uploaded to the app registration */
+  renewal_waiting: boolean;
+  renewal_thumbprint: string | null;
+  warning: string | null;
+  /** Why sign-in fails */
+  error: string | null;
+};
+
+/** An interview tip video: general (company null) or about one company. */
+export type Video = {
+  id: string;
+  title: string;
+  description: string | null;
+  company: string | null;
+  duration_s: number;
+  width: number;
+  height: number;
+  /** Read-only link, the same within the hour, so the browser caches it. */
+  poster_url: string;
+};
+export type AdminVideo = Video & { size_bytes: number; uploaded_by: string | null; created_at: string | null };
+export type UploadTarget = { url: string; headers: Record<string, string> };
+export type NewVideo = {
+  title: string;
+  description?: string | null;
+  company?: string | null;
+  duration_s: number;
+  width: number;
+  height: number;
+  size_bytes: number;
+  content_type: "video/mp4";
+  poster_type: "image/jpeg" | "image/png";
+  /** The people in the video agreed to it being shared. */
+  consent: true;
+};
+
+/** Question type on the Progress page; questions without a known type are "other". */
+export type ProgressType = QuestionType | "other";
+
+export type Progress = {
+  interviews: number;
+  questions_answered: number;
+  by_type: {
+    type: ProgressType;
+    answered: number;
+    /** Averages 1 to 5; null = no answered question of this type */
+    relevance: number | null;
+    quality: number | null;
+    score: number | null;
+  }[];
+  weakest_type: ProgressType | null;
+  phases: { introduction: number | null; delivery: number | null; candidate_questions: number | null };
+  /** Oldest first */
+  trend: { session_id: string; started_at: string; company_name: string | null; overall_score: number }[];
+  /** Up to 3, lowest score first */
+  lowest: {
+    session_id: string;
+    started_at: string;
+    company_name: string | null;
+    question_text: string;
+    type: ProgressType;
+    relevance: number;
+    quality: number;
+  }[];
+  /** At least 3 interviews counted */
+  reliable: boolean;
+};
+
+export const api = {
+  /** The signed-in account (name, role); also proves the API accepts the sign-in. */
+  me: () => request<AppUser>("/me"),
+
+  // Knowledge dashboard (admins only).
+  knowledgeOverview: () => request<KnowledgeOverview>("/admin/knowledge/overview"),
+  cleanupStatus: () => request<CleanupStatus>("/admin/maintenance/cleanup"),
+  graphCertificateStatus: () => request<GraphCertificateStatus>("/admin/maintenance/graph-certificate"),
+  adminQuestions: (filters: AdminQuestionFilters) => {
+    const qs = new URLSearchParams(
+      Object.entries(filters)
+        .filter(([, v]) => v !== undefined && v !== "" && v !== null)
+        .map(([k, v]) => [k, String(v)]),
+    );
+    return request<{ items: AdminQuestion[]; total: number; page: number; page_size: number }>(
+      `/admin/knowledge/questions?${qs}`,
+    );
+  },
+  adminCompanies: () => request<AdminCompany[]>("/admin/knowledge/companies"),
+  adminRoles: () => request<AdminRole[]>("/admin/knowledge/roles"),
+  adminInterviewers: () => request<AdminInterviewer[]>("/admin/knowledge/interviewers"),
+  knowledgeGraph: (scope: { company: string } | { industry: string }) =>
+    request<KnowledgeGraph>(`/admin/knowledge/graph?${new URLSearchParams(scope)}`),
+  adminTips: (filters: { company?: string; kind?: TipKind }) => {
+    const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
+    return request<AdminTip[]>(`/admin/knowledge/good-to-know?${qs}`);
+  },
+  /** Ask the question as a follow-up of mainId from now on; it stays only in old interviews. */
+  makeFollowUp: (id: string, mainId: string) =>
+    change(`/admin/knowledge/questions/${encodeURIComponent(id)}/follow-up-of`, "POST", { main_id: mainId }),
+  /** Asked in every role of its company from now on. */
+  useForAllRoles: (id: string) => change(`/admin/knowledge/questions/${encodeURIComponent(id)}/all-roles`, "POST"),
+  editTip: (id: string, changes: { text?: string; kind?: TipKind }) =>
+    change(`/admin/knowledge/good-to-know/${encodeURIComponent(id)}`, "PATCH", changes),
+  editQuestion: (id: string, changes: Partial<Pick<AdminQuestion, "text" | "type" | "difficulty" | "follow_ups" | "borrow_scope" | "language">>) =>
+    change(`/admin/knowledge/questions/${encodeURIComponent(id)}`, "PATCH", changes),
+  editCompany: (name: string, changes: { name?: string; industry?: string | null; website?: string | null; hq?: string | null }) =>
+    change(`/admin/knowledge/companies/${encodeURIComponent(name)}`, "PATCH", changes),
+  editRole: (id: string, changes: { title?: string; seniority?: string | null; description?: string | null }) =>
+    change(`/admin/knowledge/roles/${encodeURIComponent(id)}`, "PATCH", changes),
+  editInterviewer: (id: string, changes: { name?: string; title?: string | null }) =>
+    change(`/admin/knowledge/interviewers/${encodeURIComponent(id)}`, "PATCH", changes),
+  deleteKnowledge: (kind: "questions" | "companies" | "roles" | "interviewers" | "good-to-know", key: string) =>
+    change(`/admin/knowledge/${kind}/${encodeURIComponent(key)}`, "DELETE"),
+
+  // History: the signed-in person's own interviews.
+  listHistory: () => request<HistoryItem[]>("/history"),
+  getHistoryItem: (id: string) => request<HistoryDetail>(`/history/${encodeURIComponent(id)}`),
+  deleteHistoryItem: async (id: string) => {
+    const response = await apiFetch(`/history/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      throw new ApiError(response.status, await response.json().catch(() => ({ detail: response.statusText })));
+    }
+  },
+  recordingUploadUrl: (id: string, size: number, contentType: string) =>
+    request<{ upload_url: string; headers: Record<string, string> }>(
+      `/history/${encodeURIComponent(id)}/recording/upload-url`,
+      { method: "POST", body: JSON.stringify({ size, content_type: contentType }) },
+    ),
+  completeRecording: (id: string) =>
+    request<HistoryItem>(`/history/${encodeURIComponent(id)}/recording/complete`, { method: "POST" }),
+  recordingViewUrl: (id: string) =>
+    request<{ url: string; content_type: string | null }>(`/history/${encodeURIComponent(id)}/recording/view-url`),
+  // Feedback from colleagues
+  searchPeople: (q: string) => request<Person[]>(`/people?${new URLSearchParams({ q })}`),
+  feedbackRequests: (id: string) =>
+    request<PeerRequest[]>(`/history/${encodeURIComponent(id)}/feedback-requests`),
+  askColleague: (id: string, reviewerId: string) =>
+    request<PeerRequest>(`/history/${encodeURIComponent(id)}/feedback-requests`, {
+      method: "POST",
+      body: JSON.stringify({ reviewer_id: reviewerId }),
+    }),
+  withdrawRequest: (id: string, requestId: string) =>
+    change(`/history/${encodeURIComponent(id)}/feedback-requests/${encodeURIComponent(requestId)}`, "DELETE"),
+  progress: () => request<Progress>("/progress"),
+  sharedWithMe: () => request<SharedItem[]>("/shared"),
+  sharedInterview: (id: string) => request<SharedDetail>(`/shared/${encodeURIComponent(id)}`),
+  sharedRecordingUrl: (id: string) =>
+    request<{ url: string; content_type: string | null }>(`/shared/${encodeURIComponent(id)}/recording/view-url`),
+  giveFeedback: (id: string, rating: number, feedback: string) =>
+    request<MyPeerRequest>(`/shared/${encodeURIComponent(id)}/feedback`, {
+      method: "PUT",
+      body: JSON.stringify({ rating, feedback }),
+    }),
+  declineRequest: (id: string) => change(`/shared/${encodeURIComponent(id)}/decline`, "POST"),
+  notifications: () => request<AppNotification[]>("/notifications"),
+  unreadNotifications: () => request<{ unread: number }>("/notifications/unread-count"),
+  markNotificationRead: (id: string) => change(`/notifications/${encodeURIComponent(id)}/read`, "POST"),
+  markAllNotificationsRead: () => change("/notifications/read-all", "POST"),
+  getSettings: () => request<{ retention_days: RetentionDays }>("/me/settings"),
+  setRetention: (retention_days: RetentionDays) =>
+    request<{ retention_days: RetentionDays }>("/me/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ retention_days }),
+    }),
+
+  // Account management (Manage accounts only; the API answers 403 for others).
+  listAccounts: () => request<AppUser[]>("/admin/users"),
+  addAccount: (body: Grants & { name: string; email: string }) =>
+    request<AccountCreated>("/admin/users", { method: "POST", body: JSON.stringify(body) }),
+  resendInvitation: (id: string) =>
+    request<AccountCreated>(`/admin/users/${encodeURIComponent(id)}/resend`, { method: "POST" }),
+  setPermissions: (id: string, grants: Grants) =>
+    request<AppUser>(`/admin/users/${encodeURIComponent(id)}/permissions`, {
+      method: "PUT",
+      body: JSON.stringify(grants),
+    }),
+  /** Admin → Activity: newest first; action is a prefix such as "video" or "question.delete". */
+  activity: (filters: { actor_id?: string; company?: string; action?: string; page?: number }) => {
+    const qs = new URLSearchParams(
+      Object.entries(filters).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]),
+    );
+    return request<{ items: ActivityEntry[]; total: number; page: number; page_size: number }>(`/admin/activity?${qs}`);
+  },
+  disableAccount: (id: string) =>
+    request<AppUser>(`/admin/users/${encodeURIComponent(id)}/disable`, { method: "POST" }),
+  enableAccount: (id: string) =>
+    request<AppUser>(`/admin/users/${encodeURIComponent(id)}/enable`, { method: "POST" }),
+  removeAccount: async (id: string) => {
+    const response = await apiFetch(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      throw new ApiError(response.status, await response.json().catch(() => ({ detail: response.statusText })));
+    }
+  },
+
+  listCompanies: () => request<Company[]>("/catalog/companies"),
+
+  /** Server-side search by company or industry name (Practice / Interview lists). */
+  searchCompanies: (q: string, limit = 30) =>
+    request<{ companies: Company[]; has_more: boolean }>(
+      `/catalog/companies/search?${new URLSearchParams({ q, limit: String(limit) })}`,
+    ),
+
+  listRoles: (companyName: string) =>
+    request<Role[]>(`/catalog/companies/${encodeURIComponent(companyName)}/roles`),
+
+  listProjects: (roleId: string) =>
+    request<Project[]>(`/catalog/roles/${encodeURIComponent(roleId)}/projects`),
+
+  listInterviewers: (roleId: string) =>
+    request<Interviewer[]>(`/catalog/roles/${encodeURIComponent(roleId)}/interviewers`),
+
+  /** Tip videos: one company's, or the general ones (company left out). Previews only. */
+  listVideos: (company?: string | null) =>
+    request<Video[]>(`/videos${company ? `?${new URLSearchParams({ company })}` : ""}`),
+  /** A link to the video itself; only asked for when someone presses Play. */
+  playVideo: (id: string) => request<{ url: string }>(`/videos/${encodeURIComponent(id)}/play`, { method: "POST" }),
+  adminVideos: () => request<AdminVideo[]>("/admin/videos"),
+  createVideo: (body: NewVideo) =>
+    request<{ id: string; video: UploadTarget; poster: UploadTarget }>("/admin/videos", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  completeVideo: (id: string) =>
+    request<AdminVideo>(`/admin/videos/${encodeURIComponent(id)}/complete`, { method: "POST" }),
+  replacePosterLink: (id: string, posterType: NewVideo["poster_type"]) =>
+    request<{ poster_blob: string; upload: UploadTarget }>(`/admin/videos/${encodeURIComponent(id)}/poster`, {
+      method: "POST",
+      body: JSON.stringify({ poster_type: posterType }),
+    }),
+  completePoster: (id: string, posterBlob: string) =>
+    request<AdminVideo>(`/admin/videos/${encodeURIComponent(id)}/poster/complete`, {
+      method: "POST",
+      body: JSON.stringify({ poster_blob: posterBlob }),
+    }),
+  deleteVideo: (id: string) => change(`/admin/videos/${encodeURIComponent(id)}`, "DELETE"),
+
+  /** What colleagues shared about the company and this role, most reported first. */
+  goodToKnow: (roleId: string) =>
+    request<GoodToKnowItem[]>(`/catalog/roles/${encodeURIComponent(roleId)}/good-to-know`),
+
+  defaultLanguage: (
+    roleId: string,
+    opts: { projectId?: string | null; interviewerId?: string | null } = {},
+  ) => {
+    const qs = new URLSearchParams();
+    if (opts.projectId) qs.set("project_id", opts.projectId);
+    if (opts.interviewerId) qs.set("interviewer_id", opts.interviewerId);
+    const suffix = qs.size ? `?${qs}` : "";
+    return request<LanguageDefault>(
+      `/catalog/roles/${encodeURIComponent(roleId)}/language${suffix}`,
+    );
+  },
+
+  /** Ranked questions for Practice. Read-only, unlike startSession. */
+  listRoleQuestions: (
+    roleId: string,
+    opts: { projectId?: string | null; interviewerId?: string | null; limit?: number; all?: boolean } = {},
+  ) => {
+    const qs = new URLSearchParams();
+    if (opts.all) qs.set("all", "true");
+    if (opts.projectId) qs.set("project_id", opts.projectId);
+    if (opts.interviewerId) qs.set("interviewer_id", opts.interviewerId);
+    if (opts.limit) qs.set("limit", String(opts.limit));
+    const suffix = qs.size ? `?${qs}` : "";
+    return request<RoleQuestions>(
+      `/catalog/roles/${encodeURIComponent(roleId)}/questions${suffix}`,
+    );
+  },
+
+  /** Practice list picked for the job details (like an interview). Writes nothing. */
+  selectRoleQuestions: (
+    roleId: string,
+    body: {
+      project_id?: string | null;
+      interviewer_id?: string | null;
+      limit?: number;
+      skills?: string[];
+      notes?: string | null;
+    },
+  ) =>
+    request<RoleQuestions>(`/catalog/roles/${encodeURIComponent(roleId)}/questions/select`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  startSession: (body: SessionStartRequest) =>
+    request<SessionStartResponse>("/session/start", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  feedbackOnText: (body: FeedbackRequest) =>
+    request<FeedbackResponse>("/feedback/text", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /**
+   * Save the transcript when a live interview ends. Idempotent on the server.
+   * `keepalive` lets the request finish after the tab closes (body must stay
+   * under the browser's ~64 KB keepalive limit).
+   */
+  endSession: (
+    sessionId: string,
+    body: SessionEndRequest,
+    opts: { keepalive?: boolean } = {},
+  ) =>
+    request<SessionEndResponse>(
+      `/session/${encodeURIComponent(sessionId)}/end`,
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+        keepalive: opts.keepalive,
+      },
+    ),
+
+  /** Grade the saved interview once; repeat calls return the stored feedback. */
+  createInterviewFeedback: (sessionId: string) =>
+    request<InterviewFeedbackResponse>(
+      `/session/${encodeURIComponent(sessionId)}/feedback`,
+      { method: "POST" },
+    ),
+
+  /** Token for speech-to-text-only dictation in Practice. */
+  transcriptionToken: (roleId: string | null, projectId: string | null) =>
+    request<TranscriptionTokenResponse>("/practice/transcription-token", {
+      method: "POST",
+      body: JSON.stringify({ role_id: roleId, project_id: projectId }),
+    }),
+
+  // Contributions (live immediately)
+  listIndustries: () => request<{ name: string }[]>("/contribute/industries"),
+  contribute: (bundle: ContributionBundle) =>
+    request<ContributionResult>("/contribute", {
+      method: "POST",
+      body: JSON.stringify(bundle),
+    }),
+  checkCompany: (name: string) =>
+    request<NameCheck>("/contribute/check/company", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  checkRole: (company: string, title: string) =>
+    request<NameCheck>("/contribute/check/role", {
+      method: "POST",
+      body: JSON.stringify({ company, title }),
+    }),
+  /** codes: one per text (null where none); same words with different code differ. */
+  /** Against one role's questions, or (company) every question of the company, for questions asked in all roles. */
+  checkQuestions: (scope: { role_id: string } | { company: string }, texts: string[], codes?: (string | null)[]) =>
+    request<{ matches: QuestionMatch[][] }>("/contribute/check/questions", {
+      method: "POST",
+      body: JSON.stringify({ ...scope, texts, codes }),
+    }),
+  /** Store an image for a question; the API cleans it and describes it for the AI. */
+  uploadImage: (file: File, questionText?: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (questionText?.trim()) form.append("question_text", questionText.trim());
+    return request<UploadedImage>("/images", { method: "POST", body: form });
+  },
+  /** Read a project document (.pptx/.pdf/.docx/.txt) and propose project details. */
+  extractProject: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ProjectDraft>("/contribute/extract-project", { method: "POST", body: form });
+  },
+  /** Questions available for an existing role, or for a role not saved yet. */
+  availability: (
+    params: { role_id: string } | { company: string; role_title: string; industry?: string | null },
+  ) => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v) as [string, string][],
+    );
+    return request<Availability>(`/contribute/availability?${qs}`);
+  },
+  /** Same as extractContribution, for pasted text. Nothing is saved. */
+  extractContributionText: (text: string) =>
+    request<ExtractionDraft>("/contribute/extract-text", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  /** Read a .pdf/.docx/.csv/.txt and propose a contribution. Nothing is saved. */
+  extractContribution: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ExtractionDraft>("/contribute/extract", { method: "POST", body: form });
+  },
+
+  /** Search the web for questions for a role (background job; 429 = cooldown/limit). */
+  startResearch: (roleId: string) =>
+    request<ResearchJob>(`/research/roles/${encodeURIComponent(roleId)}`, { method: "POST" }),
+
+  /** Stop a running search; nothing from it is saved. */
+  cancelResearch: (jobId: string) =>
+    request<ResearchJob>(`/research/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" }),
+
+  getResearchJob: (jobId: string) =>
+    request<ResearchJob>(`/research/jobs/${encodeURIComponent(jobId)}`),
+
+  getSessionInfo: (sessionId: string) =>
+    request<SessionInfo>(`/session/${encodeURIComponent(sessionId)}`),
+
+  realtimeToken: (sessionId: string) =>
+    request<RealtimeTokenResponse>("/session/realtime-token", {
+      method: "POST",
+      body: JSON.stringify({ session_id: sessionId }),
+    }),
+};

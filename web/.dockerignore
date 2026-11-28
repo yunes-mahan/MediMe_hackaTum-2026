@@ -1,0 +1,12 @@
+# Only sources and lock files go in. Settings come as build arguments; nothing local or secret.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+Dockerfile
+.dockerignore

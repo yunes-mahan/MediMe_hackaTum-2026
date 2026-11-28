@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# uv
+.uv-cache/
+
+# Node (for later)
+node_modules/
+.next/
+dist/
+build/
+
+# Env files - NEVER commit secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Logs
+*.log
+
+# Session recordings (local dev storage)
+recordings/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfplan
+# tfvars often holds subscription IDs — keep real values out, keep example in.
+**/terraform.tfvars
+!**/terraform.tfvars.example
+# Keep lockfiles.
+!.terraform.lock.hcl
+
+# Local media for seeding (videos live in Blob Storage, never in git)
+seed-media/

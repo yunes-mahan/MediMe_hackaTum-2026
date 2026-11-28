@@ -1,0 +1,54 @@
+# Runs the API and the web app locally in containers, to check the images
+# before they go to Azure. Day-to-day development stays with uv run / pnpm dev.
+#
+#   podman compose up --build      (or: docker compose up --build)
+#   open http://localhost:3000
+#
+# See docs/containers.md.
+name: interview-prep
+
+services:
+  api:
+    build:
+      context: ./api
+      # Runtime image + Azure CLI, so your az login works inside the container.
+      # The image for Azure is the default "runtime" target, without it.
+      target: local
+    image: localhost/interview-api:local
+    # Settings only; the secrets come from Key Vault (KEY_VAULT_URL in api/.env).
+    env_file: api/.env
+    ports:
+      - "8000:8000"
+    volumes:
+      # Your Azure CLI sign-in, read by DefaultAzureCredential. Local only,
+      # never part of an image. Writable: the CLI refreshes its tokens.
+      - ${HOME}/.azure:/home/app/.azure
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status != 200)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  web:
+    build:
+      context: ./web
+      # Written into the browser code at build time; values from web/.env.local.
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_AUTH_TENANT_ID: ${NEXT_PUBLIC_AUTH_TENANT_ID}
+        NEXT_PUBLIC_AUTH_TENANT_SUBDOMAIN: ${NEXT_PUBLIC_AUTH_TENANT_SUBDOMAIN}
+        NEXT_PUBLIC_AUTH_WEB_CLIENT_ID: ${NEXT_PUBLIC_AUTH_WEB_CLIENT_ID}
+        NEXT_PUBLIC_AUTH_API_CLIENT_ID: ${NEXT_PUBLIC_AUTH_API_CLIENT_ID}
+    image: localhost/interview-web:local
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

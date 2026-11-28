@@ -1,0 +1,33 @@
+[project]
+name = "interview-prep-api"
+version = "0.1.0"
+description = "Voice-based interview preparation backend"
+requires-python = ">=3.12"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "azure-communication-email>=1.1.0",
+    "azure-identity>=1.26.0",
+    "azure-keyvault-certificates>=4.12.0",
+    "azure-keyvault-keys>=4.11.3",
+    "azure-keyvault-secrets>=4.12.0",
+    "azure-storage-blob>=12.31.0",
+    "fastapi[standard]>=0.162.0",
+    "httpx>=0.28.1",
+    "neo4j>=6.4.1",
+    "openai>=3.37.0",
+    "pillow>=13.0.0",
+    "pydantic-settings>=2.16.1",
+    "pyjwt[crypto]>=2.15.1",
+    "pypdf>=6.21.3",
+    "python-docx>=1.2.0",
+    "python-pptx>=1.0.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
