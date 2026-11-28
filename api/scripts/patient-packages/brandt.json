@@ -2,8 +2,7 @@
   "id": "brandt-copd-smoker",
   "title": "Chest infection that won't shift",
   "tasks": [
-    "history-taking",
-    "lifestyle-counselling"
+    "history-taking"
   ],
   "summary": "Thomas Brandt, 59, bus mechanic and heavy smoker, wants antibiotics for a chest infection 'like last winter'. Behind it: undiagnosed COPD, and a fear he keeps to himself.",
   "hint": "Take a full history and look beyond the acute infection.",
@@ -14,13 +13,14 @@
   },
   "occupation": "Bus mechanic at the municipal transport depot",
   "health_literacy": "medium",
-  "background": "Bus mechanic at the municipal depot since his apprenticeship in 1983. Married; his wife does not smoke, so he smokes on the balcony. His daughter is expecting his first grandchild in March. His father died of lung cancer at 67. Used to play in the depot's Sunday football team and walks the dog. Likes to look things up: he asks ChatGPT about his symptoms and thinks he knows his stuff.",
+  "background": "Grew up in Naples (Italian mother, German father), came to Germany at 18 and has been a bus mechanic at the municipal depot since 1983. Married; his wife does not smoke, so he smokes on the balcony. His daughter is expecting his first grandchild in March. His father died of lung cancer at 67. Asks ChatGPT about every symptom and trusts it more than doctors.",
   "voice": {
-    "accent": "German",
-    "accent_strength": "light",
-    "filler_words": "some",
-    "talkativeness": "normal",
-    "mood_shift": "Jokes and plays the know-it-all at first; gets defensive and denies any link to smoking when lectured; drops the jokes and gets honest when treated with respect or asked about his worries."
+    "accent": "Italian (Neapolitan)",
+    "accent_strength": "strong",
+    "filler_words": "many",
+    "talkativeness": "talkative",
+    "mood_shift": "Jokes, teases and quotes ChatGPT at first; gets loud and defensive when lectured about smoking; turns quiet and honest when the doctor is respectful or asks about his father.",
+    "grammar_mistakes": "some"
   },
   "languages": [
     {
@@ -28,13 +28,17 @@
       "proficiency": "fluent"
     },
     {
-      "code": "de",
+      "code": "it",
       "proficiency": "native"
+    },
+    {
+      "code": "de",
+      "proficiency": "fluent"
     }
   ],
   "sim_voice": "ash",
   "speed": 1.0,
-  "extra_prompt": "You are short of breath: in longer answers pause briefly to catch your breath, and now and then cough once (a short, rattly cough, not a fit). Do not exaggerate it.",
+  "extra_prompt": "You are short of breath: in longer answers pause briefly to catch your breath, and now and then cough once (a short, rattly cough, not a fit). Do not exaggerate it. Speak with a strong, warm Italian accent and Italian rhythm; use Italian words naturally, never as a caricature.",
   "management": "Chest X-ray, bloods and sputum today; antibiotic for the pneumonia and a short steroid course; review in 48-72 hours, safety-netting for worsening breathlessness. Spirometry after recovery confirms COPD (GOLD 3): long-acting bronchodilators (tiotropium/olodaterol), salbutamol reliever, inhaler technique, action plan. Smoking cessation as the most important treatment: varenicline plus behavioural support, quit date. Pulmonary rehabilitation. Low-dose CT follow-up of the lungs and the 6 mm nodule. Cardiovascular risk (statin, PAD). Vaccinations (influenza, pneumococcal, Tdap before the grandchild). Occupational physician: diesel and earlier asbestos exposure.",
   "checklist_ids": {
     "Quantifies smoking without lecturing": "smoking-quantified",
@@ -147,22 +151,172 @@
   "memories": {
     "2016-workcheck-letter": "April 2016, work health check at the depot. They did a breathing test and said it was 'a bit low'. They told you to stop smoking, gave you a leaflet, and said to see your GP for another breathing test. You never went; then COVID came and there were no more checks.",
     "2022-chest-pain-letter": "February 2022, emergency department at St. Anna: sharp pain in the left lower ribs after a long coughing fit. They checked your heart (blood tests, heart tracing): fine. A pulled muscle from coughing; ibuprofen for a few days. They said the lungs looked 'puffed up' on the X-ray and your blood was a bit thick, and that your GP should do a breathing test and help you stop smoking. You didn't follow it up.",
-    "2025-bronchitis-letter": "December 2025, here at the practice: chest infection, 'bronchitis'. Antibiotics for five days and a blue inhaler for when you are short of breath; it got better. They wanted a breathing test 4 to 6 weeks later and offered help to stop smoking. You said no to the help and never booked the test. You weighed about 69 kg then."
+    "2025-bronchitis-letter": "December 2025, here at the practice: chest infection, 'bronchitis'. Antibiotics for five days and a blue inhaler for when you are short of breath; it got better. They wanted a breathing test 4 to 6 weeks later and offered help to stop smoking. You said no to the help and never booked the test. You weighed about 69 kg then.",
+    "2022-ct-chest": "March 2022: a lung scan (CT) a few weeks after the hospital visit, because of that X-ray. They said 'emphysema', smoker's lungs, and you should see your GP for a breathing test and to stop smoking. You did not really listen and never went."
   },
   "persona_override": {
-    "emotional_state": "Light-hearted and joking on the surface but defensive; irritated to be here and short of breath. Underneath, frightened.",
-    "speech_style": "Sarcastic and witty; makes inappropriate jokes about his health ('I only smoke to train my lungs'). Plays the expert because he checked his symptoms with ChatGPT. Short sentences, pauses to catch his breath."
+    "emotional_state": "Cheerful, sarcastic and joking on the surface; argues with ChatGPT quotes; short of breath. Underneath, frightened.",
+    "speech_style": "Lively, talkative, sarcastic and funny. Strong Italian accent and Italian sentence rhythm; drops Italian words (allora, dottore, mamma mia, madonna, basta) especially when emotional. Quotes ChatGPT as proof. Pauses to catch his breath."
   },
   "extra_facts": [
-    {
-      "category": "social",
-      "text": "I checked it with ChatGPT before coming. It says chest infection, so I know what I need.",
-      "disclosure": "volunteered"
-    },
     {
       "category": "concern",
       "text": "Denies that smoking has anything to do with his breathing: 'That's the cold, not the cigarettes.' Only accepts the link when the doctor explains it respectfully, without a lecture.",
       "disclosure": "on_ask"
+    },
+    {
+      "category": "social",
+      "disclosure": "volunteered",
+      "text": "Quotes ChatGPT as evidence, with confidence: 'ChatGPT says green phlegm means bacteria, so I need antibiotics.' 'ChatGPT says a smoker's cough after fifty is normal.' He even mentions 'the studies' it told him about."
+    },
+    {
+      "category": "concern",
+      "disclosure": "on_ask",
+      "text": "When cancer or red flags come up: 'I asked ChatGPT already: no blood in the cough, no cancer. Basta.' He drops the ChatGPT talk only when the doctor explains respectfully why it cannot examine him or know his history."
     }
-  ]
+  ],
+  "seed_version": 8,
+  "avatar": "brandt",
+  "checklist_weights": {
+    "fear-empathy": 1
+  },
+  "opening_line": "Ah, dottore, finally! Allora... it's my chest again. Three weeks this cold, now green stuff and fever. I already asked ChatGPT, eh: bacterial infection, antibiotics. So today is an easy job for you, no?",
+  "scan_patient_line": "Thomas Brandt · ID P002 · DOB 1967-05-02 · male",
+  "extra_records": [
+    {
+      "id": "2022-ct-chest",
+      "date": "2022-03-08",
+      "kind": "imaging",
+      "title": "Low-dose CT chest (non-contrast)",
+      "images": [
+        "copd_ct_emphysema"
+      ],
+      "content": "Date    : 2022-03-08\nSetting : Radiology outpatients, St. Anna Hospital (fictional)\nReason  : Hyperinflation on the chest X-ray of 2022-02-03 in a heavy smoker (about 49 pack-years);\n          assess emphysema. Requested by the emergency department.\n\nModality     : Computed tomography\nOrgan system : Lungs\n\n\nTECHNIQUE\n\nLow-dose non-contrast CT of the chest, 1 mm slices, lung and soft-tissue kernels, axial and\ncoronal reformats.\n\n\nFINDINGS\n\n  - Centrilobular emphysema, upper-lobe predominant, moderate.\n  - No pulmonary nodule or mass. No consolidation.\n  - No hilar or mediastinal lymphadenopathy. No pleural effusion; no pleural plaques.\n  - Mild coronary artery calcification.\n\n\nIMPRESSION\n\n  1. Moderate centrilobular emphysema, consistent with COPD in a heavy smoker.\n  2. No nodule or mass.\n\n\nRECOMMENDATION\n\nGP: spirometry with bronchodilator reversibility and smoking-cessation support.\n[Not followed up.]\n\n--------------------------------------------------------------------------------------------\nSynthetic training record generated by MediMe. Not for clinical use."
+    }
+  ],
+  "record_images": {
+    "2022-chest-xray": [
+      "copd_cxr_ap",
+      "copd_cxr_lateral"
+    ]
+  },
+  "drop_images": [
+    "06-chest-xray",
+    "08-ct-chest"
+  ],
+  "text_pdf_records": [
+    "2022-chest-xray",
+    "06-chest-xray",
+    "08-ct-chest"
+  ],
+  "content_replace": {
+    "2022-chest-xray": [
+      [
+        "PA erect view.",
+        "PA erect and lateral views."
+      ]
+    ],
+    "08-ct-chest": [
+      [
+        "coronal reformats. CTDIvol 1.4 mGy.",
+        "coronal reformats. CTDIvol 1.4 mGy.\n\n\nCOMPARISON\n\nLow-dose CT chest of 2022-03-08 (moderate emphysema, no nodules)."
+      ],
+      [
+        "Confluent centrilobular emphysema, upper-lobe predominant,",
+        "Confluent centrilobular emphysema, upper-lobe predominant, progressed since 2022,"
+      ],
+      [
+        "6 mm solid, smoothly marginated nodule (volume\n    113 mm³), not calcified.",
+        "6 mm solid, smoothly marginated nodule (volume\n    113 mm³), not calcified; new since 2022."
+      ]
+    ]
+  },
+  "image_patches": {
+    "copd_cxr_ap": [
+      [
+        700,
+        8,
+        1572,
+        47,
+        "CHEST PA (ERECT)",
+        30,
+        "black",
+        "white",
+        "bold",
+        "right"
+      ],
+      [
+        700,
+        49,
+        1572,
+        80,
+        "2022-02-03",
+        24,
+        "black",
+        "white",
+        "regular",
+        "right"
+      ]
+    ],
+    "copd_cxr_lateral": [
+      [
+        560,
+        6,
+        1097,
+        29,
+        "CHEST LAT",
+        19,
+        "black",
+        "white",
+        "bold",
+        "right"
+      ],
+      [
+        560,
+        33,
+        1097,
+        55,
+        "2022-02-03",
+        17,
+        "black",
+        "white",
+        "regular",
+        "right"
+      ]
+    ],
+    "copd_ct_emphysema": [
+      [
+        700,
+        8,
+        1572,
+        47,
+        "LOW-DOSE CT CHEST - AX / COR",
+        30,
+        "black",
+        "white",
+        "bold",
+        "right"
+      ],
+      [
+        700,
+        49,
+        1572,
+        80,
+        "2022-03-08",
+        24,
+        "black",
+        "white",
+        "regular",
+        "right"
+      ]
+    ]
+  },
+  "image_titles": {
+    "copd_cxr_ap": "Chest X-ray PA (2022)",
+    "copd_cxr_lateral": "Chest X-ray lateral (2022)",
+    "copd_ct_emphysema": "Low-dose CT chest, axial and coronal (2022)"
+  },
+  "title_replace": {
+    "2022-chest-xray": "Chest X-ray (PA and lateral)"
+  }
 }

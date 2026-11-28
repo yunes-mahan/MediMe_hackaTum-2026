@@ -10,3 +10,19 @@
 - [x] 1.8 Live check: setup creates both, file before and after the call, findings in the token, screenshots without errors
 - [x] 1.9 Brandt takes over Thomas Müller's personality (seed version 2); Müller case removed, his calls kept
 - [ ] 1.10 User tests a call with each patient
+
+## 2. Demo data, README, home layout
+
+- [x] 2.1 scripts/demo_data.py: graded calls (real grader) dated over a week, tutor review, a student's call to review; all marked demo, --remove deletes it
+- [x] 2.2 README: how to run, demo data, five personality video placeholders
+- [x] 2.3 Home: introduction left, brand image right (smaller)
+- [ ] 2.4 User adds the five videos
+
+## 3. Aylin Demir from package P003, real documents in the file
+
+- [x] 3.1 Demir case takes the P003 story (Lina, 6 months: RSV bronchiolitis, VSD); Aylin keeps personality, voice, portrait; names replaced in texts and image headers; PDFs generated from the renamed texts
+- [x] 3.2 Lina's lung sound (fine crackles, about 60/min) and heart sound (VSD murmur, 164/min)
+- [x] 3.3 Records carry all their files: the PDF report and every image; PDFs allowed for record documents
+- [x] 3.4 Viewer shows images and the embedded PDF first, text folded; full screen with Esc
+- [x] 3.5 Setup checks type and storage name of every seed file before writing
+- [ ] 3.6 User tests a call with Aylin and the documents

@@ -26,12 +26,15 @@ def test_seed_and_read(with_session):
 
         chart = await repo.get_chart(session, "demir-pseudokrupp")
         dumped = chart.model_dump_json()
-        assert chart.chart and "croup" not in dumped.lower() and "dexamethasone" not in dumped.lower()
-        assert chart.visit.type == "new" and chart.hint and not chart.records
+        # Before the call: no solution and no results of this visit (the echo shows the heart defect).
+        assert chart.chart and "patch closure" not in dumped.lower() and "furosemide" not in dumped.lower()
+        assert chart.visit.type == "returning" and chart.hint and chart.records
+        assert not any(r.after_call for r in chart.records)
         assert [lang.proficiency for lang in chart.languages][0] == "native"
 
         full = await repo.get_full(session, "demir-pseudokrupp")
-        assert full.solution.diagnosis.startswith("Viral croup") and len(full.facts) >= 5
+        assert full.solution.diagnosis.startswith("RSV bronchiolitis") and len(full.facts) >= 5
+        assert full.patient.speaks_for == "her daughter Lina (6 months)"
         keys = [i.id for i in full.checklist]
         assert "greet" in keys and "simple-language" in keys and len(keys) == len(set(keys))
         assert full.simulation.voice == "shimmer" and full.patient.name == "Aylin Demir"

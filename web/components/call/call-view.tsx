@@ -37,6 +37,7 @@ export function CallView({
   renderDocuments,
   renderNotes,
   notesOpenAtStart = false,
+  patientStage,
 }: {
   info: CallInfo;
   status: string;
@@ -61,6 +62,8 @@ export function CallView({
   /** The student's sticky note, shown on the left. */
   renderNotes?: (close: () => void) => ReactNode;
   notesOpenAtStart?: boolean;
+  /** The patient as a 3D avatar, instead of the portrait on the stage. Stays mounted (no reload). */
+  patientStage?: ReactNode;
 }) {
   const [docsOpen, setDocsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(notesOpenAtStart);
@@ -114,9 +117,12 @@ export function CallView({
 
       <div className="relative flex min-h-0 flex-1 gap-3 px-4 pb-3">
         <div className="relative min-w-0 flex-1">
+          {patientStage && (
+            <div className={`absolute inset-0 ${finding || selfOnStage ? "invisible" : ""}`}>{patientStage}</div>
+          )}
           {finding ? (
             <>
-              <FindingStage finding={finding} patientName={info.patient.name} onClose={onCloseFinding} />
+              <FindingStage finding={finding} patientName={info.patient.name} onClose={onCloseFinding} reserveRight />
               {/* The patient moves to a small tile while showing, like screen sharing. */}
               {/* Below the caption bar, so its Done button stays reachable. */}
               <div className="absolute right-3 top-14 w-36 max-w-[35%] shadow-lg sm:w-56">
@@ -138,7 +144,7 @@ export function CallView({
               mirrored
               className="size-full"
             />
-          ) : (
+          ) : patientStage ? null : (
             <Tile
               name={info.patient.name}
               portrait={info.patient.portrait}

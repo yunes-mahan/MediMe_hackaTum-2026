@@ -18,6 +18,8 @@ AREA = "case-media"
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_SOUND_BYTES = 15 * 1024 * 1024
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+DOCUMENT_TYPES = {**IMAGE_TYPES, "application/pdf": "pdf"}
+MAX_DOCUMENT_BYTES = 15 * 1024 * 1024
 SOUND_TYPES = {"audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/webm": "webm"}
 SEED_MEDIA_DIR = Path(__file__).resolve().parents[1] / "graph" / "seed" / "media"
 
@@ -29,6 +31,8 @@ class MediaRejected(ValueError):
 def sniff(data: bytes) -> str | None:
     """Content type from the first bytes, or None if it is not a supported image or sound."""
     head = data[:16]
+    if head.startswith(b"%PDF-"):
+        return "application/pdf"
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
     if head.startswith(b"\xff\xd8\xff"):
@@ -48,16 +52,17 @@ def sniff(data: bytes) -> str | None:
     return None
 
 
-def check(data: bytes, *, sound: bool) -> tuple[str, str]:
-    """(content type, extension) of an upload, or MediaRejected."""
+def check(data: bytes, *, sound: bool, document: bool = False) -> tuple[str, str]:
+    """(content type, extension) of an upload, or MediaRejected. Documents (record scans) may also be PDFs."""
     content_type = sniff(data)
-    allowed = SOUND_TYPES if sound else IMAGE_TYPES
+    allowed = SOUND_TYPES if sound else DOCUMENT_TYPES if document else IMAGE_TYPES
     if content_type not in allowed:
         raise MediaRejected(
             "This is not a supported sound (MP3, WAV, OGG, M4A, WebM)." if sound
+            else "This is not a supported document (PDF, PNG, JPEG, WebP)." if document
             else "This is not a supported image (PNG, JPEG, WebP)."
         )
-    limit = MAX_SOUND_BYTES if sound else MAX_IMAGE_BYTES
+    limit = MAX_SOUND_BYTES if sound else MAX_DOCUMENT_BYTES if content_type == "application/pdf" else MAX_IMAGE_BYTES
     if len(data) > limit:
         raise MediaRejected(f"The file is larger than {limit // (1024 * 1024)} MB.")
     return content_type, allowed[content_type]
@@ -95,4 +100,6 @@ def sign_chart(chart):
     for record in chart.records:
         if record.scan_url:
             record.scan_url = read_link(record.scan_url)
+        for f in record.files:
+            f.url = read_link(f.url)
     return chart

@@ -43,7 +43,7 @@ def _not_found(what: str = "File") -> HTTPException:
 async def _read(file: UploadFile, kind: MediaKind) -> tuple[bytes, str, str]:
     data = await file.read(case_media.MAX_SOUND_BYTES + 1)
     try:
-        content_type, ext = case_media.check(data, sound=kind == "finding_sound")
+        content_type, ext = case_media.check(data, sound=kind == "finding_sound", document=kind == "scan")
     except case_media.MediaRejected as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     return data, content_type, ext

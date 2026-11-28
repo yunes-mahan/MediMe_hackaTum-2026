@@ -2,8 +2,7 @@
   "id": "yilmaz-oral-thrush",
   "title": "White coating on the tongue",
   "tasks": [
-    "history-taking",
-    "difficult-emotions"
+    "history-taking"
   ],
   "summary": "Mehmet Yilmaz, 52, long-haul truck driver, wants a mouthwash for a white tongue and to be back on the road tomorrow. The thrush points to something bigger, and his licence is on his mind.",
   "hint": "Take a full history; find out why an adult gets thrush.",
@@ -121,5 +120,9 @@
     "2021-back-letter": "March 2021: slipped disc low in the back after loading the truck, pain down the left leg into the big toe. MRI, physiotherapy and ibuprofen, no operation. The leg pain went; the back still hurts sometimes, then you take ibuprofen.",
     "2023-stone-letter": "August 2023: kidney stone on the left, the worst pain of your life, you were sick twice. Emergency department: painkillers through a drip, a CT, and a tablet to help it pass. It came out by itself after three days. They gave you a letter for your GP; you never took it, the stone was gone.",
     "2026-occupational-letter": "September 2026: medical for your truck licence. Passed. They said your blood pressure was a bit high and you should get it rechecked by your GP within 4 weeks. You didn't go. On the form you ticked 'no' for sleepiness and diabetes."
+  },
+  "seed_version": 3,
+  "checklist_weights": {
+    "empathy": 1
   }
 }

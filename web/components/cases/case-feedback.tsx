@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleDashed, X } from "lucide-react";
+import { Check, CircleDashed, Minus, X } from "lucide-react";
 import { api, ApiError, type CaseFeedback as Feedback, type ChecklistRating } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { errorText } from "@/components/auth/auth-form";
@@ -28,6 +28,7 @@ const COPY = {
     steps: "Communication steps",
     elicited: "elicited",
     missing: "not elicited",
+    notApplicable: "Did not come up in this conversation; not counted.",
   },
   de: {
     get: "Feedback holen",
@@ -48,6 +49,7 @@ const COPY = {
     steps: "Gesprächsschritte",
     elicited: "erfragt",
     missing: "nicht erfragt",
+    notApplicable: "Kam in diesem Gespräch nicht vor; zählt nicht.",
   },
 } as const;
 
@@ -55,6 +57,7 @@ const RATING_ICON: Record<ChecklistRating, React.ReactNode> = {
   met: <Check aria-label="met" className="size-4 text-success" />,
   partly: <CircleDashed aria-label="partly" className="size-4 text-warning" />,
   missed: <X aria-label="missed" className="size-4 text-destructive" />,
+  not_applicable: <Minus aria-label="did not come up" className="size-4 text-muted-foreground" />,
 };
 
 /** Feedback on a patient conversation: fetched if it exists, created on request. */
@@ -155,7 +158,8 @@ function FeedbackView({ data }: { data: Feedback }) {
             <li key={item.id} className="flex gap-3 p-3">
               <span className="mt-0.5 shrink-0">{RATING_ICON[item.rating]}</span>
               <div className="min-w-0">
-                <p className="font-medium">{item.text}</p>
+                <p className={item.rating === "not_applicable" ? "font-medium text-muted-foreground" : "font-medium"}>{item.text}</p>
+                {item.rating === "not_applicable" && <p className="text-xs text-muted-foreground">{t.notApplicable}</p>}
                 {item.comment && <p className="text-muted-foreground">{item.comment}</p>}
                 {item.evidence && <p className="mt-1 italic text-muted-foreground">&ldquo;{item.evidence}&rdquo;</p>}
               </div>

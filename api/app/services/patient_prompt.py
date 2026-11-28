@@ -161,6 +161,7 @@ def patient_tools(findings: list[Finding]) -> list[dict]:
     return ([SHOW_FINDING_TOOL] if findings else []) + [END_CONSULTATION_TOOL]
 
 
+
 def _examination(findings: list[Finding]) -> str:
     rules = """# Examination over video
 This is a video consultation: the doctor cannot touch you. They may ask to look at something or to hear
@@ -214,9 +215,14 @@ def _past(case: CaseFull) -> str:
         "You understand the medical details." if case.patient.health_literacy == "high"
         else "You remember what happened and what you were told in everyday words, not the numbers, doses or medical terms."
     )
+    who = case.patient.speaks_for
+    heading = (
+        f"# Medical past of {who} (from the file; you were there)\n" if who
+        else "# Your medical past (from your file; you lived through it)\n"
+    )
     return (
-        "# Your medical past (from your file; you lived through it)\n"
-        f"These are your earlier visits and tests. {knowledge} Bring them up only when the doctor asks about earlier "
+        heading
+        + f"These are the earlier visits and tests. {knowledge} Bring them up only when the doctor asks about earlier "
         "illnesses, hospital visits or tests, and follow the disclosure rules of your story (if a point of your story "
         "says you first forget or play something down, do that). Never read this out.\n" + "\n".join(lines)
     )

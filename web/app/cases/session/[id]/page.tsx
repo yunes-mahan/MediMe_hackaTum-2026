@@ -18,6 +18,7 @@ import { portraitUrl } from "@/lib/portraits";
 import { formatDateTime } from "@/lib/format";
 import { AppointmentSlip, HintLine } from "@/components/cases/patient-file";
 import { FileExplorer } from "@/components/cases/file-explorer";
+import { Avatar3D } from "@/components/call/avatar-3d";
 import { NotesPad } from "@/components/call/notes-pad";
 import { useCallNotes } from "@/lib/useCallNotes";
 
@@ -25,7 +26,7 @@ import { useCallNotes } from "@/lib/useCallNotes";
 export default function PatientCallPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: sessionId } = use(params);
   const info = useQuery({ queryKey: ["patient-session", sessionId], queryFn: () => api.patientSession(sessionId) });
-  const call = usePatientCall(sessionId);
+  const call = usePatientCall(sessionId, { bodyLanguage: Boolean(info.data?.case.avatar) });
   const notes = useCallNotes(sessionId);
   const notesPad = (variant: "card" | "sticky", onClose?: () => void) => (
     <NotesPad
@@ -43,6 +44,8 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
   const [micId, setMicId] = useState<string | null>(null);
   const [record, setRecord] = useState<RecordChoice>("video");
   const [showChart, setShowChart] = useState(false);
+  // No WebGL or the model failed: the call shows the portrait instead.
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   if (info.isLoading) return <p className="mx-auto max-w-3xl px-6 py-10 text-sm text-muted-foreground">Loading…</p>;
   if (info.error || !info.data) {
@@ -80,6 +83,19 @@ export default function PatientCallPage({ params }: { params: Promise<{ id: stri
         renderDocuments={(close) => <FileExplorer c={data.case} onClose={close} dark className="size-full" />}
         renderNotes={(close) => notesPad("sticky", close)}
         notesOpenAtStart={notes.notes.items.length > 0 || notes.notes.text.trim() !== ""}
+        patientStage={
+          data.case.avatar && !avatarFailed ? (
+            <Avatar3D
+              avatar={data.case.avatar}
+              name={data.case.patient_name}
+              stream={call.remoteStream}
+              expression={call.expression}
+              speaking={call.aiSpeaking}
+              className="size-full"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : undefined
+        }
       />
     );
   }

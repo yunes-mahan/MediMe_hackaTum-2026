@@ -12,10 +12,13 @@ export function FindingStage({
   finding,
   patientName,
   onClose,
+  reserveRight = false,
 }: {
   finding: Finding;
   patientName: string;
   onClose?: () => void;
+  /** Keep the right column free for the video tiles (patient and you) on wider screens. */
+  reserveRight?: boolean;
 }) {
   return (
     <figure className="relative flex size-full flex-col overflow-hidden rounded-2xl bg-slate-900 ring-1 ring-white/10">
@@ -35,12 +38,15 @@ export function FindingStage({
           </button>
         )}
       </figcaption>
-      <div className="grid min-h-0 flex-1 place-items-center p-4">
+      {/* A box of definite size: the image fits inside it whole (any size or shape), never cropped or overflowing. */}
+      <div className={`relative min-h-0 flex-1 ${reserveRight ? "sm:mr-60" : ""}`}>
         {finding.kind === "image" ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed link to a local file
-          <img src={finding.url} alt={finding.title} className="max-h-full max-w-full rounded-lg object-contain" />
+          <img src={finding.url} alt={finding.title} className="absolute inset-0 size-full object-contain p-3 sm:p-4" />
         ) : (
-          <SoundPlayer key={finding.url} url={finding.url} />
+          <div className="absolute inset-0 grid place-items-center p-4">
+            <SoundPlayer key={finding.url} url={finding.url} />
+          </div>
         )}
       </div>
       {finding.credit && <p className="px-4 pb-2 text-[10px] text-white/50">{finding.credit}</p>}

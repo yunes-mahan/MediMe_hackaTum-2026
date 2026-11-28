@@ -18,7 +18,7 @@ MP3 = b"ID3\x04" + b"\x00" * 100
 @pytest.mark.parametrize(("data", "expected"), [
     (PNG, "image/png"), (b"\xff\xd8\xff\xe0" + b"\x00" * 20, "image/jpeg"),
     (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/webp"), (WAV, "audio/wav"), (MP3, "audio/mpeg"),
-    (b"OggS" + b"\x00" * 20, "audio/ogg"), (b"<html><script>", None), (b"%PDF-1.7", None),
+    (b"OggS" + b"\x00" * 20, "audio/ogg"), (b"<html><script>", None), (b"%PDF-1.7", "application/pdf"),
 ])
 def test_type_is_detected_from_content(data, expected):
     assert case_media.sniff(data) == expected
@@ -119,3 +119,22 @@ def test_a_scan_needs_a_record_and_unknown_case_is_404(api):
     assert c.post("/admin/cases/other/media", data={"kind": "finding_image", "title": "Tongue", "trigger": "asked"},
                   files={"file": ("t.png", PNG, "image/png")}).status_code == 404
     assert not files  # the stored file was removed again
+
+
+def test_pdf_only_for_record_documents():
+    pdf = b"%PDF-1.7\n" + b"x" * 100
+    assert case_media.check(pdf, sound=False, document=True) == ("application/pdf", "pdf")
+    with pytest.raises(case_media.MediaRejected):
+        case_media.check(pdf, sound=False)  # examination images stay images
+
+
+def test_every_seed_file_can_be_stored():
+    """Setup validates all seed files before writing; this runs the same checks."""
+    from app.graph.seed.cases_loader import load_cases, seed_media_items
+    from app.services import file_store
+
+    for case in load_cases():
+        for item in seed_media_items(case):
+            data = case_media.seed_file(case.id, item["source_file"]).read_bytes()
+            _, ext = case_media.check(data, sound=item["kind"] == "finding_sound", document=item["kind"] == "scan")
+            assert file_store.valid_name(case_media.AREA, case_media.file_name(case.id, item["id"], ext))

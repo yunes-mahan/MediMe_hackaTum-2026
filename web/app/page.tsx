@@ -32,22 +32,14 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-6 py-8 sm:py-10">
-      <section className="overflow-hidden rounded-3xl border bg-card">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static brand image */}
-        <img
-          src="/brand/medime-hero.webp"
-          alt="MediMe: a doctor and a patient in conversation. Your Health, Our Priority."
-          className="aspect-[16/7] w-full object-cover object-[50%_35%]"
-        />
-        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
-          <div>
-            <p className="text-sm font-medium text-primary">Communication training</p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{firstName ? `Hello, ${firstName}` : "Talk to patients"}</h1>
-            <p className="mt-2 max-w-xl text-muted-foreground">
-              Read the patient file, talk to the patient by video call, then see what went well and what to try next time.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
+      <section className="grid overflow-hidden rounded-3xl border bg-card md:grid-cols-[1fr_1.1fr]">
+        <div className="flex flex-col justify-center p-6 sm:p-10">
+          <p className="text-sm font-medium text-primary">Communication training</p>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{firstName ? `Hello, ${firstName}` : "Talk to patients"}</h1>
+          <p className="mt-3 max-w-md text-muted-foreground">
+            Read the patient file, talk to the patient by video call, then see what went well and what to try next time.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/cases" className={buttonVariants({ size: "lg" })}>
               Pick a patient
               <ArrowRight aria-hidden className="size-4" />
@@ -58,6 +50,12 @@ export default function HomePage() {
             </Button>
           </div>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static brand image */}
+        <img
+          src="/brand/medime-hero.webp"
+          alt="MediMe: a doctor and a patient in conversation. Your Health, Our Priority."
+          className="order-first aspect-[16/9] w-full object-cover object-top md:order-none md:aspect-auto md:h-full"
+        />
       </section>
 
       {cases.data && progress.data && (

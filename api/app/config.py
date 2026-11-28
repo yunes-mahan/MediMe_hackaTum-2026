@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     openai_session_feedback_reasoning_effort: Literal["", "low", "medium", "high"] = Field(default="")
     # Live voice call (the patient's voice and speed are set per case).
     openai_model_realtime: str = Field(default="gpt-realtime")
+    # Body language of 3D avatars (mood, gesture, face per answer); empty = openai_model_feedback. Fast, small.
+    openai_model_body_language: str = Field(default="")
     # Speech-to-text in the live call and in Practice dictation.
     openai_model_transcription: str = Field(default="gpt-4o-transcribe")
     # Web search for published cases (Responses API with web_search); empty = session feedback model.

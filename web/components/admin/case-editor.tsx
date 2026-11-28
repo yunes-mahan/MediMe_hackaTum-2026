@@ -2,11 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import {
   api,
   ApiError,
   type CaseFull,
+  type CaseMedia,
   type CaseSeed,
   type ChartItem,
   type Disclosure,
@@ -600,7 +601,12 @@ function ChecklistEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patc
 
 function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch: Partial<CaseSeed>) => Promise<void> }) {
   const media = useQuery({ queryKey: ["case-media", c.id], queryFn: () => api.caseMedia(c.id) });
-  const scans = new Map((media.data ?? []).filter((m) => m.kind === "scan").map((m) => [m.record_id, m]));
+  // All files of each record (PDF report, images), in their order.
+  const filesOf = new Map<string, CaseMedia[]>();
+  for (const m of media.data ?? []) {
+    if (m.kind !== "scan" || !m.record_id) continue;
+    filesOf.set(m.record_id, [...(filesOf.get(m.record_id) ?? []), m]);
+  }
   return (
     <div className="space-y-2">
       <ListEditor
@@ -614,7 +620,9 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
           })
         }
         summary={(r) =>
-          `${r.after_call ? "After the call · " : ""}${folderOf(r)} · ${r.when}: ${r.title}${scans.has(r.id) ? " (with scan)" : ""}`
+          `${r.after_call ? "After the call · " : ""}${folderOf(r)} · ${r.when}: ${r.title}${
+            filesOf.get(r.id)?.length ? ` (${filesOf.get(r.id)!.length} file${filesOf.get(r.id)!.length > 1 ? "s" : ""})` : ""
+          }`
         }
         render={(r, set) => (
           <div className="space-y-2">
@@ -636,17 +644,22 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
                 />
               </label>
             )}
-            {!r.id && <p className="text-xs text-muted-foreground">Save first, then add a scan to this record.</p>}
+            {!r.id && <p className="text-xs text-muted-foreground">Save first, then add files to this record.</p>}
           </div>
         )}
       />
       {s.records.length > 0 && (
         <div className="rounded-2xl border bg-card p-5">
-          <h3 className="font-semibold">Scans of the records</h3>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <h3 className="font-semibold">Files of the records</h3>
+          <p className="text-sm text-muted-foreground">
+            The documents students open in the patient file: PDF reports and images (X-ray, CT, ECG, photos).
+          </p>
+          {media.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading files…</p>}
+          {media.error && <p className="mt-3 text-sm text-destructive">{errorText(media.error)}</p>}
+          <ul className="mt-3 space-y-3">
             {s.records.map((r) => (
               <li key={r.id}>
-                <ScanSlot caseId={c.id} recordId={r.id} title={r.title} scan={scans.get(r.id) ?? null} />
+                <RecordFiles caseId={c.id} recordId={r.id} title={r.title} when={r.when} files={filesOf.get(r.id) ?? []} />
               </li>
             ))}
           </ul>
@@ -656,16 +669,18 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
   );
 }
 
-function ScanSlot({
+function RecordFiles({
   caseId,
   recordId,
   title,
-  scan,
+  when,
+  files,
 }: {
   caseId: string;
   recordId: string;
   title: string;
-  scan: { id: string; url: string } | null;
+  when: string;
+  files: CaseMedia[];
 }) {
   const queryClient = useQueryClient();
   const ref = useRef<HTMLInputElement>(null);
@@ -673,49 +688,115 @@ function ScanSlot({
     void queryClient.invalidateQueries({ queryKey: ["case-media", caseId] });
     void queryClient.invalidateQueries({ queryKey: ["admin-case", caseId] });
   };
-  const upload = useMutation({
-    mutationFn: (file: File) =>
-      scan ? api.replaceCaseMediaFile(caseId, scan.id, file) : api.addCaseMedia(caseId, file, { kind: "scan", title, record_id: recordId }),
+  const add = useMutation({
+    mutationFn: (file: File) => api.addCaseMedia(caseId, file, { kind: "scan", title: fileTitle(file, title), record_id: recordId }),
     onSuccess: refresh,
   });
-  const remove = useMutation({ mutationFn: () => api.deleteCaseMedia(caseId, scan!.id), onSuccess: refresh });
-  const error = upload.error ?? remove.error;
   return (
-    <div className="flex gap-3 rounded-xl border p-3 text-sm">
-      <div className="grid h-24 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
-        {scan ? (
-          // eslint-disable-next-line @next/next/no-img-element -- signed link to a local file
-          <img src={scan.url} alt={`Scan: ${title}`} className="size-full object-cover" />
-        ) : (
-          <span className="text-xs text-muted-foreground">No scan</span>
-        )}
-      </div>
-      <div className="min-w-0 space-y-2">
-        <p className="font-medium">{title}</p>
+    <div className="rounded-xl border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 font-medium">
+          {title} <span className="font-normal text-muted-foreground">· {when}</span>
+        </p>
         <input
           ref={ref}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={DOCUMENT_ACCEPT}
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) upload.mutate(f);
+            if (f) add.mutate(f);
             e.target.value = "";
           }}
         />
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => ref.current?.click()} disabled={upload.isPending}>
-            {scan ? <RefreshCw aria-hidden className="size-3.5" /> : <Upload aria-hidden className="size-3.5" />}
-            {upload.isPending ? "Uploading…" : scan ? "Replace scan" : "Add a scan"}
+        <Button size="sm" variant="outline" onClick={() => ref.current?.click()} disabled={add.isPending}>
+          <Upload aria-hidden className="size-3.5" />
+          {add.isPending ? "Uploading…" : "Add a file"}
+        </Button>
+      </div>
+      {add.error && <p className="mt-1 text-destructive">{errorText(add.error)}</p>}
+      {files.length === 0 ? (
+        <p className="mt-2 text-xs text-muted-foreground">No files yet. Add the PDF report or an image.</p>
+      ) : (
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {files.map((f) => (
+            <li key={f.id}>
+              <FileTile caseId={caseId} file={f} onChanged={refresh} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const DOCUMENT_ACCEPT = "application/pdf,image/png,image/jpeg,image/webp";
+
+function fileTitle(file: File, recordTitle: string): string {
+  return file.type === "application/pdf" ? `${recordTitle} (PDF)` : file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 150) || recordTitle;
+}
+
+/** One file of a record: preview (image or PDF), open, replace, remove. */
+function FileTile({ caseId, file, onChanged }: { caseId: string; file: CaseMedia; onChanged: () => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const pdf = file.content_type === "application/pdf";
+  const replace = useMutation({ mutationFn: (f: File) => api.replaceCaseMediaFile(caseId, file.id, f), onSuccess: onChanged });
+  const remove = useMutation({ mutationFn: () => api.deleteCaseMedia(caseId, file.id), onSuccess: onChanged });
+  const error = replace.error ?? remove.error;
+  return (
+    <div className="flex gap-2 rounded-lg border bg-muted/30 p-2">
+      <a
+        href={file.url}
+        target="_blank"
+        rel="noreferrer"
+        className="grid h-16 w-14 shrink-0 place-items-center overflow-hidden rounded-md border bg-white"
+        title="Open in a new tab"
+      >
+        {pdf ? (
+          <span className="flex flex-col items-center text-[10px] font-semibold text-destructive">
+            <FileText aria-hidden className="size-6" />
+            PDF
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- signed link to a local file
+          <img src={file.url} alt={file.title} className="size-full object-cover" />
+        )}
+      </a>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-medium" title={file.title}>
+          {file.title}
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          {pdf ? "PDF" : "Image"} · {Math.max(1, Math.round(file.size / 1024))} KB
+        </p>
+        <input
+          ref={ref}
+          type="file"
+          accept={pdf ? "application/pdf" : "image/png,image/jpeg,image/webp"}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) replace.mutate(f);
+            e.target.value = "";
+          }}
+        />
+        <div className="mt-1 flex gap-1">
+          <Button size="xs" variant="outline" onClick={() => ref.current?.click()} disabled={replace.isPending} title="Replace the file">
+            <RefreshCw aria-hidden className="size-3" />
+            {replace.isPending ? "…" : "Replace"}
           </Button>
-          {scan && (
-            <Button size="sm" variant="destructive" onClick={() => window.confirm("Remove this scan?") && remove.mutate()} disabled={remove.isPending}>
-              <Trash2 aria-hidden className="size-3.5" />
-              Remove
-            </Button>
-          )}
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => window.confirm(`Remove "${file.title}"?`) && remove.mutate()}
+            disabled={remove.isPending}
+            aria-label={`Remove ${file.title}`}
+            title="Remove"
+          >
+            <Trash2 aria-hidden className="size-3 text-destructive" />
+          </Button>
         </div>
-        {error && <p className="text-destructive">{errorText(error)}</p>}
+        {error && <p className="text-[11px] text-destructive">{errorText(error)}</p>}
       </div>
     </div>
   );

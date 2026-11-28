@@ -109,6 +109,10 @@ class SimulationSettings(BaseModel):
     opening_line: str | None = Field(None, max_length=300)
     time_limit_minutes: int = Field(12, ge=3, le=30)
     extra_prompt: str | None = Field(None, max_length=2000)
+    avatar: str | None = Field(
+        None, pattern=r"^[a-z0-9-]{1,60}$",
+        description="3D avatar in the call (web/public/avatars/<name>/); none: the portrait is shown",
+    )
 
 
 class PracticeScenario(BaseModel):
@@ -141,6 +145,14 @@ class VisitInfo(BaseModel):
     booked_as: str = Field("", max_length=100, description="e.g. 'Emergency department', 'Follow-up', 'GP referral'")
 
 
+class RecordAttachment(BaseModel):
+    """Seed only: a file of a record, e.g. the PDF report or an X-ray image (in seed/media/<case id>/)."""
+
+    file: str = Field(..., pattern=r"^[a-z0-9-]{1,80}\.(png|jpg|webp|pdf)$")
+    title: str = Field(..., max_length=150)
+    credit: str | None = Field(None, max_length=300, description="Source and licence, for openly licensed images")
+
+
 class CaseRecord(BaseModel):
     """An earlier record of a returning patient (visit note, letter, lab, imaging report)."""
 
@@ -158,6 +170,7 @@ class CaseRecord(BaseModel):
         None, pattern=r"^[a-z0-9-]{1,80}\.(png|jpg|webp)$", description="Seed only: file in seed/media/<case id>/"
     )
     scan_credit: str | None = Field(None, max_length=300, description="Seed only: source and licence of the scan image")
+    attachments: list[RecordAttachment] = Field(default_factory=list, max_length=8, description="Seed only: more files")
 
 
 class FindingSeed(BaseModel):
@@ -240,6 +253,13 @@ class ChartItemOut(ChartEntry):
     id: str
 
 
+class RecordFile(BaseModel):
+    url: str
+    title: str
+    content_type: str
+    credit: str | None = None
+
+
 class RecordOut(BaseModel):
     id: str
     when: str
@@ -251,6 +271,7 @@ class RecordOut(BaseModel):
     patient_memory: str | None = None
     scan_url: str | None = Field(None, description="Read link to the scanned document, if there is one")
     scan_credit: str | None = Field(None, description="Source and licence of the scan image")
+    files: list[RecordFile] = Field(default_factory=list, description="All files of the record: PDF report, images")
 
 
 class CaseChart(CaseSummary):
@@ -263,6 +284,7 @@ class CaseChart(CaseSummary):
     chart: list[ChartItemOut]
     records: list[RecordOut] = Field(default_factory=list)
     time_limit_minutes: int
+    avatar: str | None = Field(None, description="3D avatar shown in the call instead of the portrait")
 
 
 class CaseFull(CaseChart):

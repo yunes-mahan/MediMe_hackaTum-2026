@@ -77,6 +77,8 @@ def area_scores(calls: list[dict]) -> list[AreaScore]:
     for n, call in enumerate(calls):
         recency = 1.0 + n / max(1, len(calls) - 1) if len(calls) > 1 else 1.0  # 1.0 (oldest) .. 2.0 (newest)
         for item in call["checklist"]:
+            if item.get("rating") == "not_applicable":
+                continue  # the situation never came up: neither good nor bad
             weight = item.get("weight", 1) * recency
             t = totals.setdefault(area_of(item["id"]), [0.0, 0.0, 0])
             t[0] += weight * VALUE.get(item["rating"], 0.0)

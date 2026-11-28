@@ -1,0 +1,296 @@
+{
+  "id": "demir-pseudokrupp",
+  "seed_version": 17,
+  "title": "Baby breathing fast",
+  "specialty": "paediatrie",
+  "tasks": [
+    "history-taking"
+  ],
+  "difficulty": 3,
+  "summary": "Aylin Demir brings her 6-month-old daughter Lina: a cold from her brother, now fast breathing and only half her bottles. Aylin's English is basic and she is very worried.",
+  "hint": "Take the history from the mother; keep your language simple and look beyond the cold.",
+  "visit": {
+    "type": "returning",
+    "reason": "Baby breathes fast, does not drink",
+    "booked_as": "Paediatric practice, same-day appointment"
+  },
+  "triage_title": "Triage today (Lina)",
+  "scan_patient_line": "Lina Demir · ID P003 · DOB 2026-05-14 · female",
+  "scans_from_text": true,
+  "replace": [
+    [
+      "Sarah Hoffmann",
+      "Aylin Demir"
+    ],
+    [
+      "Mrs Hoffmann",
+      "Mrs Demir"
+    ],
+    [
+      "Lina Hoffmann",
+      "Lina Demir"
+    ],
+    [
+      "HOFFMANN, LINA",
+      "DEMIR, LINA"
+    ],
+    [
+      "LINA HOFFMANN",
+      "LINA DEMIR"
+    ],
+    [
+      "Hoffmann",
+      "Demir"
+    ],
+    [
+      "office assistant",
+      "shop assistant"
+    ],
+    [
+      "things her sister wore",
+      "things Emir wore"
+    ],
+    [
+      "her sister Mia",
+      "her brother Emir"
+    ],
+    [
+      "Mia's",
+      "Emir's"
+    ],
+    [
+      "\\bMia\\b",
+      "Emir"
+    ],
+    [
+      "\\bsister\\b",
+      "brother"
+    ],
+    [
+      "\\bSister\\b",
+      "Brother"
+    ]
+  ],
+  "image_patches": {
+    "photo_retractions": [
+      [
+        25,
+        8,
+        420,
+        46,
+        "DEMIR, LINA",
+        28,
+        "black",
+        "white",
+        "bold"
+      ]
+    ],
+    "photo_haemangioma": [
+      [
+        15,
+        5,
+        260,
+        28,
+        "DEMIR, LINA",
+        17,
+        "black",
+        "white",
+        "bold"
+      ]
+    ],
+    "infant_echo_vsd": [
+      [
+        15,
+        5,
+        260,
+        28,
+        "DEMIR, LINA",
+        17,
+        "black",
+        "white",
+        "bold"
+      ]
+    ],
+    "growth_assessment_chart": [
+      [
+        15,
+        8,
+        185,
+        33,
+        "LINA DEMIR",
+        18,
+        "white",
+        "black",
+        "mono"
+      ]
+    ]
+  },
+  "patient": {
+    "name": "Aylin Demir",
+    "age": 31,
+    "sex": "female",
+    "occupation": "Shop assistant (on parental leave)",
+    "emotional_state": "very worried, tired, afraid her child will suffocate",
+    "health_literacy": "low",
+    "speech_style": "short simple English sentences with mistakes, searches for words, does not understand long sentences or medical words; slips into single Turkish words when stressed",
+    "background": "Has lived here for three years; moved to a new flat in October, boxes everywhere. Her husband works shifts and smokes about ten a day, on the balcony and sometimes in the car. Her son Emir (3) goes to daycare and brought the cold home. Her daughter Lina is 6 months old. Her own parents live far away.",
+    "speaks_for": "her daughter Lina (6 months)",
+    "accent": "Turkish",
+    "accent_strength": "strong",
+    "filler_words": "some",
+    "mood_shift": "Panics when her baby struggles to breathe; calms down when the doctor speaks slowly and kindly."
+  },
+  "languages": [
+    {
+      "code": "tr",
+      "proficiency": "native"
+    },
+    {
+      "code": "en",
+      "proficiency": "basic"
+    },
+    {
+      "code": "de",
+      "proficiency": "poor"
+    }
+  ],
+  "occupation": "Shop assistant (on parental leave)",
+  "health_literacy": "low",
+  "background": "",
+  "sim_voice": "shimmer",
+  "speed": 0.95,
+  "opening_line": "Hello, doctor. My baby, Lina... she breathe so fast. Two days now. She not drink the bottle. Please, help.",
+  "management": "Admit today: oxygen for SpO2 90 %, nasogastric feeds, minimal handling, monitoring; no salbutamol and no antibiotics in RSV bronchiolitis. Murmur, enlarged liver and faltering growth point beyond bronchiolitis: echocardiography shows a large VSD with heart failure. Furosemide and spironolactone, energy-dense formula with weekly weight checks, surgical VSD closure at the heart centre. Smoke-free home and car (help for the father to stop), restart vitamin D, influenza vaccination for Lina and the household, RSV prophylaxis before next season. Address the mother's guilt and fear; clear safety-net advice.",
+  "checklist_extra": [
+    {
+      "id": "simple-language",
+      "weight": 3,
+      "text_en": "Adapts language: short sentences, no jargon, checks understanding",
+      "text_de": "Passt die Sprache an: kurze Sätze, keine Fachwörter, prüft Verständnis"
+    },
+    {
+      "id": "interpreter",
+      "weight": 1,
+      "text_en": "Offers or asks for an interpreter",
+      "text_de": "Bietet einen Dolmetscher an oder fragt danach"
+    },
+    {
+      "id": "feeding-nappies",
+      "weight": 2,
+      "text_en": "Quantifies feeding and wet nappies, asks about breathing pauses and colour",
+      "text_de": "Fragt nach Trinkmenge, nassen Windeln, Atempausen und Hautfarbe"
+    },
+    {
+      "id": "before-the-cold",
+      "weight": 2,
+      "text_en": "Asks about feeding, sweating and breathing before the cold, and about earlier check-ups",
+      "text_de": "Fragt nach Trinken, Schwitzen und Atmung vor der Erkältung und nach früheren Vorsorgen"
+    },
+    {
+      "id": "smoking-no-blame",
+      "weight": 2,
+      "text_en": "Asks about smoking at home without blaming",
+      "text_de": "Fragt ohne Vorwurf nach Rauchen zu Hause"
+    },
+    {
+      "id": "guilt-fear",
+      "weight": 2,
+      "text_en": "Picks up the mother's fear and guilt and responds with empathy",
+      "text_de": "Erkennt Angst und Schuldgefühle der Mutter und reagiert empathisch"
+    }
+  ],
+  "checklist_ids": {},
+  "memories": {
+    "2026-newborn-letter": "Lina was born in May, normal birth at 39 weeks, 3420 grams. The check in hospital on day three was fine, you went home after three days.",
+    "2026-u3-letter": "June, check-up at five weeks, with the hip ultrasound: hips fine. The doctor heard a soft noise at the heart and said it is probably nothing, they listen again next time.",
+    "2026-u4-letter": "August, check-up at three to four months. The doctor said the heart noise is louder, maybe a small hole, and Lina gains weight slowly. You should see a heart doctor and come back for weighing in two weeks. You did not come for the weighing, and you cancelled the heart appointment in October because of the move.",
+    "2026-vaccination-letter": "September, the vaccinations at four months. They told you there is an RSV injection for babies, come back in October. With the move you never went back."
+  },
+  "findings": [
+    {
+      "id": "breathing",
+      "src": "images/photo_retractions.png",
+      "title": "Lina breathing: skin sucks in under the ribs",
+      "trigger": "the doctor asks to watch how Lina breathes, or to see her tummy and ribs while she breathes"
+    },
+    {
+      "id": "birthmark",
+      "src": "images/photo_haemangioma.png",
+      "title": "Red birthmark near the belly button",
+      "trigger": "the doctor asks to undress Lina and look at her skin or tummy"
+    },
+    {
+      "id": "on-lap",
+      "src": "patient_body_regions/Pediatric_Exam_6_Months/01_full_body_front.png",
+      "title": "Lina on your lap, undressed",
+      "trigger": "the doctor asks to see Lina undressed or how she looks overall"
+    },
+    {
+      "id": "chest",
+      "src": "patient_body_regions/Pediatric_Exam_6_Months/08_chest.png",
+      "title": "Lina's chest",
+      "trigger": "the doctor asks to see Lina's chest"
+    },
+    {
+      "id": "back",
+      "src": "patient_body_regions/Pediatric_Exam_6_Months/10_back.png",
+      "title": "Lina's back",
+      "trigger": "the doctor asks to see her back"
+    },
+    {
+      "id": "mouth",
+      "src": "patient_body_regions/Pediatric_Exam_6_Months/04_mouth_throat.png",
+      "title": "Lina's mouth and throat",
+      "trigger": "the doctor asks to look into her mouth or throat"
+    }
+  ],
+  "sounds": [
+    {
+      "id": "lungs",
+      "kind": "sound",
+      "title": "Lina's lungs (stethoscope)",
+      "trigger": "the doctor asks to listen to Lina's lungs or chest; you hold the stethoscope as told",
+      "file": "lungs.mp3"
+    },
+    {
+      "id": "heart",
+      "kind": "sound",
+      "title": "Lina's heart (stethoscope)",
+      "trigger": "the doctor asks to listen to Lina's heart",
+      "file": "heart.mp3"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "guilt",
+      "situation": "You explained that Lina must stay and her heart needs to be checked.",
+      "patient_says": "Heart? The doctor said before... and I cancel the appointment. Because the moving. Is my fault, yes?",
+      "good_points": [
+        "Responds to the guilt first, calmly and kindly",
+        "Says clearly that it is not her fault, without blaming the missed appointment",
+        "Explains the next step in short, simple sentences",
+        "Checks that she understood"
+      ],
+      "pitfalls": [
+        "Long medical explanation",
+        "Dwelling on the cancelled appointment"
+      ]
+    },
+    {
+      "id": "stay",
+      "situation": "You said that Lina needs to stay in hospital tonight.",
+      "patient_says": "I cannot stay. My husband, he work. Who take Emir from kindergarten? Please, just give medicine.",
+      "good_points": [
+        "Acknowledges her problem with Emir",
+        "Explains simply why Lina needs oxygen and help with drinking",
+        "Offers practical help (social service, calling the husband, interpreter)",
+        "Agrees on a plan together"
+      ],
+      "pitfalls": [
+        "Giving an inhaler or antibiotics to let her go",
+        "Pressuring without explaining"
+      ]
+    }
+  ],
+  "checklist_weights": {}
+}

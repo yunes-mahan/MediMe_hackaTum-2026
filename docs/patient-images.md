@@ -112,3 +112,16 @@ Records, scans and examination photos of `brandt-copd-smoker` and `yilmaz-oral-t
 patient packages (P002, P001). Clinical photos from Wikimedia Commons carry their author and licence in the media
 description, shown under the image. Brandt's lung sound (`lungs.mp3`) is synthesized: quiet breath sounds, prolonged
 expiration, a faint expiratory wheeze and a few soft inspiratory crackles.
+
+### Aylin Demir (package P003)
+
+The P003 package (infant Lina Hoffmann, mother Sarah) is mapped onto the existing patient Aylin Demir: she keeps
+her personality, voice and portrait; her daughter is Lina Demir, her son Emir (3) is the older brother. Names are
+replaced in all texts (`replace` in `api/scripts/patient-packages/demir.json`), repainted in the image headers
+(`image_patches`), and the PDFs are generated from the renamed texts (`scans_from_text`). Lina's sounds:
+`lung_sound.py out.wav infant` and `heart_sound.py out.wav 164`.
+
+### Record documents
+
+Every imported record has its full PDF report and all its images as attachments; the patient file shows them
+first, the text version below.

@@ -4,6 +4,8 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AVATARS } from "@/lib/avatar";
+import { AvatarPreview } from "@/components/admin/avatar-preview";
 import { api, ApiError, type CaseFull, type ConsultationLanguage, type SimulationSettings, type Strictness, type Voice } from "@/lib/api";
 import { patientLine, spokenLanguages } from "@/lib/cases";
 import { Button } from "@/components/ui/button";
@@ -252,6 +254,26 @@ function SimulationForm({ c, onSaved }: { c: CaseFull; onSaved: (c: CaseFull) =>
             onChange={(e) => setS({ ...s, opening_line: e.target.value })}
           />
         </label>
+        <label className="text-sm font-medium sm:col-span-2">
+          Shown in the call as
+          <select
+            className={field}
+            value={s.avatar ?? ""}
+            onChange={(e) => setS({ ...s, avatar: e.target.value || null })}
+          >
+            <option value="">Portrait</option>
+            {Object.keys(AVATARS).map((a) => (
+              <option key={a} value={a}>
+                3D avatar ({a}): face, mouth and hands move
+              </option>
+            ))}
+          </select>
+        </label>
+        {s.avatar && AVATARS[s.avatar] && (
+          <div className="sm:col-span-2">
+            <AvatarPreview avatar={s.avatar} name={c.patient_name} />
+          </div>
+        )}
         <label className="text-sm font-medium sm:col-span-2">
           Extra instructions for the patient
           <textarea

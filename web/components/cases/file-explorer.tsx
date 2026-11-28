@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronLeft, Folder, FolderOpen, Inbox, Layers, X } from "lucide-react";
-import type { CaseChart, ChartItem } from "@/lib/api";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ExternalLink, Folder, FolderOpen, Inbox, Layers, Maximize2, Minimize2, X } from "lucide-react";
+import type { CaseChart, ChartItem, RecordFile } from "@/lib/api";
 import { ImageViewer, KIND } from "@/components/cases/patient-file";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +39,8 @@ type Doc = {
   when: string;
   today: boolean;
   folder: string;
-  scanUrl: string | null;
-  scanCredit: string | null;
+  /** The real documents: PDF report and images (older records: one scan). */
+  files: RecordFile[];
 };
 
 const ALL = "__all";
@@ -69,11 +69,16 @@ export function FileExplorer({
     () => [
       ...c.chart.map((d) => ({
         key: `today-${d.id}`, kind: d.kind, title: d.title, content: d.content, when: "Today", today: true,
-        folder: folderOf(d), scanUrl: null, scanCredit: null,
+        folder: folderOf(d), files: [],
       })),
       ...c.records.map((r) => ({
         key: `record-${r.id}`, kind: r.kind, title: r.title, content: r.content, when: r.when, today: false,
-        folder: folderOf(r), scanUrl: r.scan_url, scanCredit: r.scan_credit ?? null,
+        folder: folderOf(r),
+        files: r.files?.length
+          ? r.files
+          : r.scan_url
+            ? [{ url: r.scan_url, title: r.title, content_type: "image/webp", credit: r.scan_credit ?? null }]
+            : [],
       })),
     ],
     [c],
@@ -87,7 +92,14 @@ export function FileExplorer({
     initialFolder && docs.some((d) => d.folder === initialFolder) ? initialFolder : ALL,
   );
   const [open, setOpen] = useState<Doc | null>(null);
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState<RecordFile | null>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full]);
   const shown = docs.filter((d) => folder === ALL || (folder === TODAY ? d.today : d.folder === folder));
   const label = folder === ALL ? "All documents" : folder === TODAY ? "For today's visit" : folder;
 
@@ -114,7 +126,17 @@ export function FileExplorer({
   );
 
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-2xl border shadow-lg", line, pane, className)} lang={c.language}>
+    <>
+    {full && <div aria-hidden className="fixed inset-0 z-40 bg-black/60" onClick={() => setFull(false)} />}
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-2xl border shadow-lg",
+        line,
+        pane,
+        full ? "fixed inset-3 z-50 sm:inset-6" : className,
+      )}
+      lang={c.language}
+    >
       <div className={cn("flex items-center gap-3 border-b px-3 py-2", line, dark ? "bg-slate-800" : "bg-muted/60")}>
         <span aria-hidden className="flex gap-1.5">
           <span className="size-3 rounded-full bg-[#ff5f57]" />
@@ -122,6 +144,15 @@ export function FileExplorer({
           <span className="size-3 rounded-full bg-[#28c840]" />
         </span>
         <p className="min-w-0 flex-1 truncate text-sm font-medium">Patient file · {c.patient_name}</p>
+        <button
+          type="button"
+          onClick={() => setFull((v) => !v)}
+          aria-label={full ? "Leave full screen" : "Full screen"}
+          title={full ? "Leave full screen" : "Full screen"}
+          className={cn("rounded p-1", hover)}
+        >
+          {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+        </button>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close the patient file" className={cn("rounded p-1", hover)}>
             <X className="size-4" />
@@ -157,7 +188,7 @@ export function FileExplorer({
                     <span className="block truncate text-sm font-medium">{d.title}</span>
                     <span className={cn("block text-xs", muted)}>
                       {d.when} · {k.label}
-                      {d.scanUrl && " · scan"}
+                      {fileSummary(d.files)}
                     </span>
                   </span>
                 </button>
@@ -175,27 +206,86 @@ export function FileExplorer({
                 {KIND[open.kind].label} · {open.when} · {open.folder}
               </p>
               <h3 className="mt-1 text-lg font-semibold">{open.title}</h3>
-              {/^-{6,}\s*$/m.test(open.content) ? (
-                // Laid-out report with tables (imported records): keep the columns.
-                <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed">{open.content}</pre>
+              <Documents files={open.files} title={open.title} muted={muted} onZoom={setZoom} />
+              {open.files.length > 0 ? (
+                <details className="mt-4">
+                  <summary className={cn("cursor-pointer text-sm font-medium", muted)}>Text of the document</summary>
+                  <DocText content={open.content} />
+                </details>
               ) : (
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{open.content}</p>
+                <DocText content={open.content} />
               )}
-              {open.scanUrl && (
-                <button type="button" onClick={() => setZoom(true)} className="mt-4 block w-full overflow-hidden rounded-lg border bg-white">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- signed link to a local file */}
-                  <img src={open.scanUrl} alt={`Scan: ${open.title}`} className="max-h-[50vh] w-full object-contain" />
-                  <span className="block bg-black/60 py-1 text-center text-xs text-white">Open the scan full size</span>
-                </button>
-              )}
-              {open.scanCredit && <p className={cn("mt-1 text-[11px]", muted)}>{open.scanCredit}</p>}
             </article>
           ) : (
             <p className={cn("grid h-full place-items-center text-sm", muted)}>Choose a document to read it.</p>
           )}
         </section>
       </div>
-      {zoom && open?.scanUrl && <ImageViewer url={open.scanUrl} title={open.title} onClose={() => setZoom(false)} />}
+      {zoom && <ImageViewer url={zoom.url} title={zoom.title} onClose={() => setZoom(null)} />}
     </div>
+    </>
+  );
+}
+
+function fileSummary(files: RecordFile[]): string {
+  const pdfs = files.filter((f) => f.content_type === "application/pdf").length;
+  const images = files.length - pdfs;
+  return [pdfs ? " · PDF" : "", images ? ` · ${images} image${images > 1 ? "s" : ""}` : ""].join("");
+}
+
+/** The real documents first: images (click to enlarge) and the PDF report with all its pages. */
+function Documents({
+  files,
+  title,
+  muted,
+  onZoom,
+}: {
+  files: RecordFile[];
+  title: string;
+  muted: string;
+  onZoom: (f: RecordFile) => void;
+}) {
+  const images = files.filter((f) => f.content_type !== "application/pdf");
+  const pdfs = files.filter((f) => f.content_type === "application/pdf");
+  if (files.length === 0) return null;
+  return (
+    <div className="mt-3 space-y-4">
+      {images.length > 0 && (
+        <ul className={cn("grid gap-3", images.length > 1 && "sm:grid-cols-2")}>
+          {images.map((f) => (
+            <li key={f.url}>
+              <button type="button" onClick={() => onZoom(f)} className="block w-full overflow-hidden rounded-lg border bg-black">
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed link to a local file */}
+                <img src={f.url} alt={f.title} className="max-h-[55vh] w-full object-contain" />
+                <span className="block bg-black/70 px-2 py-1 text-left text-xs text-white">{f.title} · click to enlarge</span>
+              </button>
+              {f.credit && <p className={cn("mt-1 break-all text-[11px]", muted)}>{f.credit}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pdfs.map((f) => (
+        <div key={f.url}>
+          <iframe src={f.url} title={`${title} (PDF)`} className="h-[75vh] w-full rounded-lg border bg-white" />
+          <a
+            href={f.url}
+            target="_blank"
+            rel="noreferrer"
+            className={cn("mt-1 inline-flex items-center gap-1 text-xs underline underline-offset-2", muted)}
+          >
+            <ExternalLink aria-hidden className="size-3" /> Open the PDF in a new tab
+          </a>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DocText({ content }: { content: string }) {
+  // Laid-out report with tables (imported records): keep the columns.
+  return /^-{6,}\s*$/m.test(content) ? (
+    <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed">{content}</pre>
+  ) : (
+    <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{content}</p>
   );
 }

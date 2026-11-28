@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CallRecorder, type Recording } from "@/lib/callRecorder";
+import type { Expression } from "@/lib/avatar";
 import { api, ApiError, type CallEndRequest, type EndReason, type Finding, type RealtimeTokenResponse } from "@/lib/api";
 import {
   appendText,
@@ -53,7 +54,16 @@ type Status =
   | "error";
 
 /** A voice call with a patient over WebRTC; the transcript is saved when it ends. */
-export function usePatientCall(sessionId: string) {
+export function usePatientCall(sessionId: string, opts: { bodyLanguage?: boolean } = {}) {
+  // 3D avatar: ask for mood, gesture and face per patient answer (see api.bodyLanguage).
+  const bodyLanguageRef = useRef(false);
+  const wantBodyLanguage = Boolean(opts.bodyLanguage);
+  useEffect(() => {
+    bodyLanguageRef.current = wantBodyLanguage;
+  }, [wantBodyLanguage]);
+  const lastDoctorRef = useRef("");
+  const patientTextRef = useRef(new Map<string, string>());
+  const askedRef = useRef(new Set<string>());
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
@@ -93,6 +103,9 @@ export function usePatientCall(sessionId: string) {
   const toolReplyPendingRef = useRef(false);
   // The patient walked out (end_consultation).
   const [patientLeft, setPatientLeft] = useState(false);
+  // The patient's voice (for the 3D avatar's lip sync) and its body language (express tool).
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [expression, setExpression] = useState<Expression | null>(null);
   // The notice 1 minute before the end (see TIME_UP_NOTICE).
   const timeUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -170,6 +183,7 @@ export function usePatientCall(sessionId: string) {
     dcRef.current?.close();
     pcRef.current?.close();
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    setRemoteStream(null);
     if (audioElRef.current) {
       audioElRef.current.srcObject = null;
     }
@@ -231,6 +245,19 @@ export function usePatientCall(sessionId: string) {
     setMutedState(next);
   }, []);
 
+  /** Once per patient answer: mood, gesture and face for the avatar; a failure just keeps the last one. */
+  const askBodyLanguage = useCallback(
+    (itemId: string, patient: string) => {
+      if (askedRef.current.has(itemId)) return;
+      askedRef.current.add(itemId);
+      api
+        .bodyLanguage(sessionId, { doctor: lastDoctorRef.current.slice(-2000), patient: patient.slice(0, 2000) })
+        .then((r) => setExpression({ ...r, at: Date.now() }))
+        .catch(() => undefined);
+    },
+    [sessionId],
+  );
+
   const start = useCallback(async (options: {
     micDeviceId?: string | null;
     /** Record the call: audio only, or also as a video (patient tile + your camera). Null = no recording. */
@@ -240,6 +267,10 @@ export function usePatientCall(sessionId: string) {
       setStatus("fetching-token");
       setErrorMsg(null);
       setTranscript([]);
+      setExpression(null);
+      patientTextRef.current.clear();
+      askedRef.current.clear();
+      lastDoctorRef.current = "";
       timingsRef.current.clear();
       audioStartedRef.current.clear();
       droppedRef.current.clear();
@@ -282,6 +313,7 @@ export function usePatientCall(sessionId: string) {
       callRecorderRef.current = callRecorder;
       pc.ontrack = (event) => {
         audioEl.srcObject = event.streams[0];
+        setRemoteStream(event.streams[0]);
         callRecorder?.addStream(event.streams[0]);
       };
 
@@ -444,12 +476,19 @@ export function usePatientCall(sessionId: string) {
             // Patient text
             case "response.output_audio_transcript.delta":
               if (droppedRef.current.has(msg.item_id)) break;
+              if (bodyLanguageRef.current && msg.item_id) {
+                const text = (patientTextRef.current.get(msg.item_id) ?? "") + (msg.delta ?? "");
+                patientTextRef.current.set(msg.item_id, text);
+                // The first sentence or so is enough; the voice plays well behind the text.
+                if (text.length >= 60) askBodyLanguage(msg.item_id, text);
+              }
               setTranscript((prev) =>
                 appendText(prev, msg.item_id, "assistant", msg.delta ?? ""),
               );
               break;
             case "response.output_audio_transcript.done":
               if (droppedRef.current.has(msg.item_id)) break;
+              if (bodyLanguageRef.current && msg.item_id && msg.transcript) askBodyLanguage(msg.item_id, msg.transcript);
               setTranscript((prev) =>
                 patchLine(prev, msg.item_id, "assistant", {
                   text: msg.transcript ?? "",
@@ -468,6 +507,7 @@ export function usePatientCall(sessionId: string) {
               });
               break;
             case "conversation.item.input_audio_transcription.completed":
+              if (msg.transcript) lastDoctorRef.current = msg.transcript;
               setTranscript((prev) =>
                 patchLine(prev, msg.item_id, "user", {
                   text: msg.transcript ?? "",
@@ -564,7 +604,7 @@ export function usePatientCall(sessionId: string) {
       setStatus("error");
       cleanup();
     }
-  }, [sessionId, now, setTiming, place, cleanup, finish, markAiSpeaking, markUserSpeaking, setFinding]);
+  }, [sessionId, now, setTiming, place, cleanup, finish, markAiSpeaking, markUserSpeaking, setFinding, askBodyLanguage]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -613,5 +653,9 @@ export function usePatientCall(sessionId: string) {
     shown,
     /** The patient left the consultation because of the student's behaviour. */
     patientLeft,
+    /** The patient's voice, for the 3D avatar's lip sync. */
+    remoteStream,
+    /** Last body language the patient chose (express tool). */
+    expression,
   };
 }

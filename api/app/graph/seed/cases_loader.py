@@ -13,7 +13,7 @@ from neo4j import AsyncSession
 
 from app.graph.repositories import patient_case as repo
 from app.schemas.patient_case import CaseSeed, CommunicationTask, Specialty
-from app.services import case_media
+from app.services import case_media, file_store
 
 SEED_DIR = Path(__file__).resolve().parent
 
@@ -46,8 +46,17 @@ async def seed_all(session: AsyncSession, *, force_cases: bool = False) -> dict[
         if case.specialty not in known_specialties or not set(case.tasks) <= known_tasks:
             raise ValueError(f"Case {case.id}: unknown specialty or task")
         for item in seed_media_items(case):
-            if not case_media.seed_file(case.id, item["source_file"]).is_file():
+            source = case_media.seed_file(case.id, item["source_file"])
+            if not source.is_file():
                 raise ValueError(f"Case {case.id}: seed media file {item['source_file']} is missing")
+            # Type and storage name too: a failure while writing would leave a case half updated.
+            try:
+                _, ext = case_media.check(source.read_bytes(), sound=item["kind"] == "finding_sound",
+                                          document=item["kind"] == "scan")
+            except case_media.MediaRejected as exc:
+                raise ValueError(f"Case {case.id}: {item['source_file']}: {exc}") from exc
+            if not file_store.valid_name(case_media.AREA, case_media.file_name(case.id, item["id"], ext)):
+                raise ValueError(f"Case {case.id}: {item['source_file']} cannot be stored")
     for specialty in specialties:
         await repo.upsert_specialty(session, specialty)
     for task in tasks:
@@ -69,6 +78,11 @@ def seed_media_items(case: CaseSeed) -> list[dict]:
         {"id": f"seed-{r.id}", "kind": "scan", "title": r.title, "description": r.scan_credit, "record_key": r.id,
          "trigger": None, "source_file": r.scan}
         for r in case.records if r.scan
+    ] + [
+        # More files of a record (PDF report, every image); ids keep their order.
+        {"id": f"seed-{r.id}-{i:02d}", "kind": "scan", "title": a.title, "description": a.credit, "record_key": r.id,
+         "trigger": None, "source_file": a.file}
+        for r in case.records for i, a in enumerate(r.attachments)
     ]
     findings = [
         {"id": f"seed-{f.id}", "kind": "finding_image" if f.kind == "image" else "finding_sound", "title": f.title,
@@ -83,7 +97,7 @@ async def sync_seed_media(session: AsyncSession, case: CaseSeed) -> int:
     items = []
     for item in seed_media_items(case):
         data = case_media.seed_file(case.id, item.pop("source_file")).read_bytes()
-        content_type, ext = case_media.check(data, sound=item["kind"] == "finding_sound")
+        content_type, ext = case_media.check(data, sound=item["kind"] == "finding_sound", document=item["kind"] == "scan")
         name = case_media.file_name(case.id, item["id"], ext)
         await case_media.store(name, data, content_type)
         items.append({**item, "file": name, "content_type": content_type, "size": len(data)})

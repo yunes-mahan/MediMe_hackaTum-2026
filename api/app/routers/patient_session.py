@@ -28,7 +28,7 @@ from app.schemas.patient_case import CaseChart
 from app.schemas.realtime import FindingOut, RealtimeTokenResponse
 from app.schemas.user import UserOut
 from app.graph.repositories import practice_attempt
-from app.services import case_feedback, recordings, skills_progress
+from app.services import body_language, case_feedback, recordings, skills_progress
 from app.services.openai_client import get_openai_client
 from app.services.realtime_tokens import mint_client_secret, webrtc_url
 from app.services import case_media
@@ -366,6 +366,37 @@ async def set_notes(
     if not await repo.set_notes(session, session_id=session_id, user_id=user.id, notes_json=body.model_dump_json()):
         raise _not_found()
     return body
+
+
+class BodyLanguageIn(BaseModel):
+    doctor: str = Field("", max_length=2000, description="What the doctor said last")
+    patient: str = Field(..., min_length=1, max_length=2000, description="What the patient is saying now")
+
+
+@router.post("/{session_id}/body-language", response_model=body_language.BodyLanguage)
+async def choose_body_language(
+    session_id: str, body: BodyLanguageIn, session: AsyncSession = Depends(get_neo4j_session),
+    user: UserOut = Depends(current_user), settings: Settings = Depends(get_settings),
+) -> body_language.BodyLanguage:
+    """Mood, gesture and facial reaction of a 3D avatar for one answer, chosen while the patient speaks."""
+    found = await repo.get(session, session_id=session_id, user_id=user.id)
+    if found is None:
+        raise _not_found()
+    if found["ended"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The conversation has ended")
+    case = await case_repo.get_full(session, found["case_id"])
+    if case is None or not case.simulation.avatar:
+        raise _not_found()
+    if ai_key.missing():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The OpenAI API key is not set up yet.")
+    try:
+        return await body_language.choose(
+            get_openai_client(), settings.openai_model_body_language or settings.openai_model_feedback, case,
+            doctor=body.doctor, patient=body.patient,
+        )
+    except (OpenAIError, ValidationError) as exc:
+        logger.warning("Body language failed for %s: %s", session_id, exc)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not choose the body language.") from exc
 
 
 @router.post("/{session_id}/recording/upload-url", response_model=RecordingUploadOut)

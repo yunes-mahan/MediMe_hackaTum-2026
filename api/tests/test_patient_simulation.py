@@ -29,7 +29,7 @@ def full_case(case_id: str) -> CaseFull:
         patient_age=seed.patient.age, patient_sex=seed.patient.sex, languages=seed.languages,
         status="published", verified=True, student_task=seed.student_task, occupation=seed.patient.occupation,
         chart=[ChartItemOut(id=f"c{i}", **e.model_dump()) for i, e in enumerate(seed.chart)],
-        records=[RecordOut(**r.model_dump(exclude={"scan", "scan_credit"})) for r in seed.records],
+        records=[RecordOut(**r.model_dump(exclude={"scan", "scan_credit", "attachments"})) for r in seed.records],
         time_limit_minutes=seed.simulation.time_limit_minutes, patient=seed.patient, facts=seed.facts,
         solution=seed.solution,
         checklist=[*[i for k in seed.tasks for i in tasks[k].checklist], *seed.checklist_extra],
@@ -350,4 +350,11 @@ def test_patient_knows_the_past_but_not_todays_results():
     assert "5 months ago: Emergency department letter, first seizure" in past and "Tongue bitten" in past
     assert "SECRET RESULT" not in prompt
     assert "# Your medical past" not in build_patient_prompt(full_case("berger-brustenge"), session_language="en")
+
+
+
+def test_parent_tells_the_childs_past():
+    prompt = build_patient_prompt(full_case("demir-pseudokrupp"), session_language="en")
+    assert "# Medical past of her daughter Lina (6 months)" in prompt and "U4 check-up" in prompt
+    assert "patch closure" not in prompt.lower()  # results of this visit stay out
 

@@ -1,6 +1,7 @@
 /**
  * Typed API client for the MediMe backend.
  */
+import type { Expression } from "@/lib/avatar";
 
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -69,7 +70,11 @@ export type CaseRecord = {
   scan_url: string | null;
   /** Source and licence of the scan image. */
   scan_credit?: string | null;
+  /** All files of the record: the PDF report and every image. */
+  files?: RecordFile[];
 };
+
+export type RecordFile = { url: string; title: string; content_type: string; credit?: string | null };
 
 export type MediaKind = "scan" | "finding_image" | "finding_sound";
 export type CaseMedia = {
@@ -95,6 +100,8 @@ export type CaseChart = CaseSummary & {
   occupation: string | null;
   chart: ChartItem[];
   time_limit_minutes: number;
+  /** 3D avatar in the call (web/public/avatars/<name>); null: the portrait. */
+  avatar?: string | null;
 };
 
 export type ConsultationLanguage = "de" | "en";
@@ -157,7 +164,7 @@ export type PracticeAttempt = {
 
 export type SavedRecording = { url: string; content_type: string | null };
 
-export type ChecklistRating = "met" | "partly" | "missed";
+export type ChecklistRating = "met" | "partly" | "missed" | "not_applicable";
 
 /** Feedback on a patient conversation, in the consultation language. */
 export type CaseFeedback = {
@@ -257,6 +264,8 @@ export type SimulationSettings = {
   opening_line: string | null;
   time_limit_minutes: number;
   extra_prompt: string | null;
+  /** 3D avatar in the call; null: the portrait. */
+  avatar?: string | null;
 };
 
 export type CaseChecklistItem = { id: string; text_en: string; text_de: string; weight: 1 | 2 | 3 };
@@ -605,6 +614,12 @@ export const api = {
       body: JSON.stringify({ case_id, language }),
     }),
   patientSession: (id: string) => request<PatientSessionInfo>(`/patient-sessions/${encodeURIComponent(id)}`),
+  /** 3D avatar: mood, gesture and face for what the patient is saying now. */
+  bodyLanguage: (id: string, body: { doctor: string; patient: string }) =>
+    request<Omit<Expression, "at">>(`/patient-sessions/${encodeURIComponent(id)}/body-language`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   callNotes: (id: string) => request<CallNotes & { from_previous: boolean }>(`/patient-sessions/${encodeURIComponent(id)}/notes`),
   saveCallNotes: (id: string, notes: CallNotes) =>
     request<CallNotes>(`/patient-sessions/${encodeURIComponent(id)}/notes`, { method: "PUT", body: JSON.stringify(notes) }),

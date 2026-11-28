@@ -33,9 +33,22 @@ def grading(case, rating="met", facts=True):
 def test_score_weights_and_missing_items():
     case = full_case("carter-thunderclap-headache")
     assert case_feedback.score(case, grading(case)) == (100, 100, 100)
-    assert case_feedback.score(case, grading(case, "partly", False)) == (38, 50, 0)  # 0.75*50 = 37.5 -> 38
+    assert case_feedback.score(case, grading(case, "partly", False)) == (25, 50, 0)  # half communication, half facts
+    assert case_feedback.score(case, grading(case, "missed", True)) == (50, 0, 100)  # the clinical history counts as much
     empty = _Grading(checklist=[], key_facts=[], summary="", strengths=[], improvements=[])
     assert case_feedback.score(case, empty) == (0, 0, 0)  # left out = missed
+
+
+def test_items_that_never_came_up_are_not_counted():
+    case = full_case("carter-thunderclap-headache")
+    g = grading(case, "met", True)
+    g.checklist[0].rating = "not_applicable"
+    g.checklist[1].rating = "missed"
+    rated = [i for i in case.checklist if i.id != g.checklist[0].id]
+    expected = round(100 * sum(i.weight for i in rated if i.id != g.checklist[1].id) / sum(i.weight for i in rated))
+    assert case_feedback.score(case, g)[1] == expected
+    all_na = grading(case, "not_applicable", True)
+    assert case_feedback.score(case, all_na) == (100, 100, 100)  # nothing to judge: the facts decide
 
 
 def test_feedback_in_the_consultation_language():
@@ -116,3 +129,11 @@ def test_patient_leaving_caps_the_score():
     assert build_feedback(case, perfect, "en").score == 100
     left = build_feedback(case, perfect, "en", patient_left=True)
     assert left.score == MISCONDUCT_CAP and not left.passed
+
+
+def test_improvements_clinical_first_and_at_most_one_about_emotions():
+    from app.services.case_feedback import _Improvement, _improvements
+
+    items = [_Improvement(kind="emotion", moment=f"e{i}", instead="x") for i in range(3)] + [
+        _Improvement(kind="clinical", moment="c", instead="x"), _Improvement(kind="structure", moment="s", instead="x")]
+    assert [i.moment for i in _improvements(items)] == ["c", "s", "e0"]

@@ -29,7 +29,7 @@ Mode = Literal["r", "w"]
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 NAME_PATTERNS: dict[str, re.Pattern[str]] = {
     # <case id>/<media id>.<ext>
-    "case-media": re.compile(r"^[a-z0-9-]{1,80}/[a-z0-9-]{1,80}\.(png|jpg|webp|mp3|wav|ogg|m4a|webm)$"),
+    "case-media": re.compile(r"^[a-z0-9-]{1,80}/[a-z0-9-]{1,80}\.(png|jpg|webp|pdf|mp3|wav|ogg|m4a|webm)$"),
     # <user id>/<session id>
     "recordings": re.compile(r"^[A-Za-z0-9_-]{1,64}/" + _UUID + r"$"),
     # <video id>.mp4 or <video id>-poster-<8 hex>.<jpg|png>

@@ -112,7 +112,7 @@ async def upsert_case(
         "patient_mood_shift": p.mood_shift,
         "sim_voice": sim.voice, "sim_speed": sim.speed, "sim_disclosure_strictness": sim.disclosure_strictness,
         "sim_opening_line": sim.opening_line, "sim_time_limit_minutes": sim.time_limit_minutes,
-        "sim_extra_prompt": sim.extra_prompt,
+        "sim_extra_prompt": sim.extra_prompt, "sim_avatar": sim.avatar,
     }
 
     async def write(tx: AsyncManagedTransaction) -> None:
@@ -169,7 +169,8 @@ async def upsert_case(
                        kind: r.kind, title: r.title, content: r.content, folder: r.folder,
                        after_call: r.after_call, patient_memory: r.patient_memory, position: r.position})""",
             id=case.id,
-            records=[{**r.model_dump(exclude={"scan", "scan_credit"}), "position": i} for i, r in enumerate(case.records)],
+            records=[{**r.model_dump(exclude={"scan", "scan_credit", "attachments"}), "position": i}
+                     for i, r in enumerate(case.records)],
         )
         await tx.run(
             """MATCH (c:PatientCase {id: $id})
@@ -275,7 +276,7 @@ _CHART_FIELDS = """
 , c.student_task AS student_task, c.patient_occupation AS occupation, c.hint AS hint,
 {type: coalesce(c.visit_type, 'new'), reason: coalesce(c.visit_reason, ''),
  booked_as: coalesce(c.visit_booked_as, '')} AS visit,
-coalesce(c.sim_time_limit_minutes, 12) AS time_limit_minutes,
+coalesce(c.sim_time_limit_minutes, 12) AS time_limit_minutes, c.sim_avatar AS avatar,
 COLLECT {
     MATCH (c)-[:HAS_CHART]->(ci:ChartItem)
     WITH ci ORDER BY ci.position
@@ -285,9 +286,10 @@ COLLECT {
     MATCH (c)-[:HAS_RECORD]->(r:CaseRecord) WHERE $after_call OR NOT coalesce(r.after_call, false)
     WITH c, r ORDER BY r.position
     WITH c, r, COLLECT { MATCH (c)-[:HAS_MEDIA]->(m:CaseMedia {kind: 'scan', record_key: r.key})
-                         WITH m ORDER BY m.created_at RETURN m }[0] AS scan
+                         WITH m ORDER BY m.created_at, m.id RETURN m } AS scans
     RETURN r {id: r.key, .when, .kind, .title, .content, .folder, .patient_memory, after_call: coalesce(r.after_call, false),
-              scan_url: scan.file, scan_credit: scan.description}
+              scan_url: scans[0].file, scan_credit: scans[0].description,
+              files: [m IN scans | {url: m.file, title: m.title, content_type: m.content_type, credit: m.description}]}
 } AS records
 """
 
@@ -346,7 +348,7 @@ async def get_full(session: AsyncSession, case_id: str) -> CaseFull | None:
                 {{voice: coalesce(c.sim_voice, 'alloy'), speed: coalesce(c.sim_speed, 1.0),
                   disclosure_strictness: coalesce(c.sim_disclosure_strictness, 'normal'),
                   opening_line: c.sim_opening_line, time_limit_minutes: coalesce(c.sim_time_limit_minutes, 12),
-                  extra_prompt: c.sim_extra_prompt}} AS simulation,
+                  extra_prompt: c.sim_extra_prompt, avatar: c.sim_avatar}} AS simulation,
                 coalesce(c.source, 'admin') AS source""",
             id=case_id, after_call=True,
         )
@@ -377,7 +379,7 @@ async def set_simulation(session: AsyncSession, case_id: str, settings: Simulati
                SET c.sim_voice = $s.voice, c.sim_speed = $s.speed,
                    c.sim_disclosure_strictness = $s.disclosure_strictness, c.sim_opening_line = $s.opening_line,
                    c.sim_time_limit_minutes = $s.time_limit_minutes, c.sim_extra_prompt = $s.extra_prompt,
-                   c.updated_at = datetime()
+                   c.sim_avatar = $s.avatar, c.updated_at = datetime()
                RETURN c.id AS id""",
             id=case_id, s=settings.model_dump(),
         )
