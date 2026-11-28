@@ -1,4 +1,4 @@
-# Patient Prep API image. Secrets come from api/.env at runtime, never the image.
+# MediMe API image. Secrets come from api/.env at runtime, never the image.
 # Build: podman build -t patient-api ./api    (see docs/containers.md)
 
 # ---------- build: install dependencies from the lock file ----------

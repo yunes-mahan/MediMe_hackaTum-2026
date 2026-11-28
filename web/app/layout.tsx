@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Patient Prep",
+  title: "MediMe",
   description:
     "Communication training with AI patients for medical students.",
 };

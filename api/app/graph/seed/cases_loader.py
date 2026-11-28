@@ -66,13 +66,13 @@ async def seed_all(session: AsyncSession, *, force_cases: bool = False) -> dict[
 def seed_media_items(case: CaseSeed) -> list[dict]:
     """The case's seed files: scans of its records and examination images and sounds."""
     scans = [
-        {"id": f"seed-{r.id}", "kind": "scan", "title": r.title, "description": None, "record_key": r.id,
+        {"id": f"seed-{r.id}", "kind": "scan", "title": r.title, "description": r.scan_credit, "record_key": r.id,
          "trigger": None, "source_file": r.scan}
         for r in case.records if r.scan
     ]
     findings = [
         {"id": f"seed-{f.id}", "kind": "finding_image" if f.kind == "image" else "finding_sound", "title": f.title,
-         "description": None, "record_key": None, "trigger": f.trigger, "source_file": f.file}
+         "description": f.credit, "record_key": None, "trigger": f.trigger, "source_file": f.file}
         for f in case.findings
     ]
     return scans + findings

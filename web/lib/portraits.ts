@@ -4,6 +4,7 @@
  */
 const PORTRAITS = new Set([
   "berger-brustenge",
+  "brandt-copd-smoker",
   "carter-thunderclap-headache",
   "demir-pseudokrupp",
   "hoffmann-cholezystektomie",
@@ -11,6 +12,7 @@ const PORTRAITS = new Set([
   "lang-befund-mammakarzinom",
   "okafor-epilepsy-medication",
   "weber-depression",
+  "yilmaz-oral-thrush",
 ]);
 
 export function portraitUrl(caseId: string): string | null {

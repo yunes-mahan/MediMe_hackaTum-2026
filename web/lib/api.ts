@@ -1,5 +1,5 @@
 /**
- * Typed API client for the Patient Prep backend.
+ * Typed API client for the MediMe backend.
  */
 
 
@@ -63,8 +63,12 @@ export type CaseRecord = {
   title: string;
   content: string;
   folder?: string | null;
+  /** Results of this visit: in the file only after the call. */
+  after_call?: boolean;
   /** Read link to the scanned document, if there is one. */
   scan_url: string | null;
+  /** Source and licence of the scan image. */
+  scan_credit?: string | null;
 };
 
 export type MediaKind = "scan" | "finding_image" | "finding_sound";
@@ -270,7 +274,16 @@ export type CaseSeed = {
   student_task: string;
   hint: string | null;
   visit: VisitInfo;
-  records: { id: string; when: string; kind: ChartItem["kind"]; title: string; content: string; folder?: string | null }[];
+  records: {
+    id: string;
+    when: string;
+    kind: ChartItem["kind"];
+    title: string;
+    content: string;
+    folder?: string | null;
+    after_call?: boolean;
+    patient_memory?: string | null;
+  }[];
   patient: PatientPersona;
   languages: SpokenLanguage[];
   chart: { kind: ChartItem["kind"]; title: string; content: string; folder?: string | null }[];
@@ -434,7 +447,7 @@ export type RealtimeTokenResponse = {
   findings: Record<string, Finding>;
 };
 
-export type Finding = { kind: "image" | "sound"; title: string; url: string };
+export type Finding = { kind: "image" | "sound"; title: string; url: string; credit?: string | null };
 
 /** One FastAPI validation error (422). */
 export type ValidationIssue = { loc: (string | number)[]; msg: string };

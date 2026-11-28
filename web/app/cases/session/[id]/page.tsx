@@ -220,6 +220,7 @@ function AfterCall({
       )}
       {data.has_recording && <SavedRecordingView sessionId={data.session_id} />}
       {saveState === "saved" && <CaseFeedback sessionId={data.session_id} language={data.language} />}
+      {saveState === "saved" && <VisitResults sessionId={data.session_id} />}
       {notes}
       {saveState === "saved" && <ShareWithTutor sessionId={data.session_id} />}
       {(lines || data.ended) && (
@@ -241,5 +242,23 @@ function AfterCall({
         </div>
       )}
     </div>
+  );
+}
+
+/** After the call: the patient file now includes the results of this visit (labs, imaging, the GP letter). */
+function VisitResults({ sessionId }: { sessionId: string }) {
+  // Loaded again after the end: the file shown before and during the call has no results.
+  const fresh = useQuery({ queryKey: ["patient-session", sessionId, "after"], queryFn: () => api.patientSession(sessionId) });
+  const c = fresh.data?.case;
+  if (!c || !c.records.some((r) => r.after_call)) return null;
+  return (
+    <section>
+      <h2 className="font-semibold">Results of this visit</h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Tests and letters from this visit and the weeks after it, now in the patient file. Compare them with what you
+        found out in the conversation.
+      </p>
+      <FileExplorer c={c} className="h-[34rem]" initialFolder="Results of this visit" />
+    </section>
   );
 }

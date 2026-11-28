@@ -43,6 +43,7 @@ export function FindingStage({
           <SoundPlayer key={finding.url} url={finding.url} />
         )}
       </div>
+      {finding.credit && <p className="px-4 pb-2 text-[10px] text-white/50">{finding.credit}</p>}
     </figure>
   );
 }

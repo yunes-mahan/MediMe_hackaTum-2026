@@ -166,9 +166,10 @@ async def upsert_case(
             """MATCH (c:PatientCase {id: $id})
                UNWIND $records AS r
                CREATE (c)-[:HAS_RECORD]->(:CaseRecord {id: $id + ':record:' + r.id, key: r.id, when: r.when,
-                       kind: r.kind, title: r.title, content: r.content, folder: r.folder, position: r.position})""",
+                       kind: r.kind, title: r.title, content: r.content, folder: r.folder,
+                       after_call: r.after_call, patient_memory: r.patient_memory, position: r.position})""",
             id=case.id,
-            records=[{**r.model_dump(exclude={"scan"}), "position": i} for i, r in enumerate(case.records)],
+            records=[{**r.model_dump(exclude={"scan", "scan_credit"}), "position": i} for i, r in enumerate(case.records)],
         )
         await tx.run(
             """MATCH (c:PatientCase {id: $id})
@@ -281,27 +282,35 @@ COLLECT {
     RETURN ci {.id, .kind, .title, .content, .folder}
 } AS chart,
 COLLECT {
-    MATCH (c)-[:HAS_RECORD]->(r:CaseRecord)
+    MATCH (c)-[:HAS_RECORD]->(r:CaseRecord) WHERE $after_call OR NOT coalesce(r.after_call, false)
     WITH c, r ORDER BY r.position
-    RETURN r {id: r.key, .when, .kind, .title, .content, .folder,
-              scan_url: COLLECT { MATCH (c)-[:HAS_MEDIA]->(m:CaseMedia {kind: 'scan', record_key: r.key})
-                                  WITH m ORDER BY m.created_at RETURN m.file }[0]}
+    WITH c, r, COLLECT { MATCH (c)-[:HAS_MEDIA]->(m:CaseMedia {kind: 'scan', record_key: r.key})
+                         WITH m ORDER BY m.created_at RETURN m }[0] AS scan
+    RETURN r {id: r.key, .when, .kind, .title, .content, .folder, .patient_memory, after_call: coalesce(r.after_call, false),
+              scan_url: scan.file, scan_credit: scan.description}
 } AS records
 """
 
 
-async def get_chart(session: AsyncSession, case_id: str, *, include_drafts: bool = False) -> CaseChart | None:
-    """What the student sees: no facts, no solution, no checklist."""
+async def get_chart(
+    session: AsyncSession, case_id: str, *, include_drafts: bool = False, include_after_call: bool = False
+) -> CaseChart | None:
+    """What the student sees: no facts, no solution, no checklist; results of the visit only after the call."""
     record = await (
         await session.run(
             f"""MATCH (c:PatientCase {{id: $id}})-[:IN_SPECIALTY]->(s:Specialty)
                 WHERE $drafts OR c.status = 'published'
                 {_SUMMARY}
                 RETURN {_SUMMARY_FIELDS} {_CHART_FIELDS}""",
-            id=case_id, drafts=include_drafts,
+            id=case_id, drafts=include_drafts, after_call=include_after_call,
         )
     ).single()
-    return sign_chart(CaseChart(**record)) if record else None
+    if not record:
+        return None
+    chart = CaseChart(**record)
+    for r in chart.records:
+        r.patient_memory = None  # for the patient prompt only; it would tell the student what to ask
+    return sign_chart(chart)
 
 
 async def get_full(session: AsyncSession, case_id: str) -> CaseFull | None:
@@ -339,7 +348,7 @@ async def get_full(session: AsyncSession, case_id: str) -> CaseFull | None:
                   opening_line: c.sim_opening_line, time_limit_minutes: coalesce(c.sim_time_limit_minutes, 12),
                   extra_prompt: c.sim_extra_prompt}} AS simulation,
                 coalesce(c.source, 'admin') AS source""",
-            id=case_id,
+            id=case_id, after_call=True,
         )
     ).single()
     if record is None:
@@ -471,7 +480,8 @@ async def get_seed(session: AsyncSession, case_id: str) -> CaseSeed | None:
         specialty=full.specialty.key, tasks=[t.key for t in full.tasks], difficulty=full.difficulty,
         summary=full.summary, student_task=full.student_task, hint=full.hint, visit=full.visit,
         records=[{"id": r.id, "when": r.when, "kind": r.kind, "title": r.title, "content": r.content,
-                  "folder": r.folder} for r in full.records],
+                  "folder": r.folder, "after_call": r.after_call, "patient_memory": r.patient_memory}
+                 for r in full.records],
         patient=full.patient, languages=full.languages,
         chart=[{"kind": c.kind, "title": c.title, "content": c.content, "folder": c.folder} for c in full.chart],
         facts=full.facts, solution=full.solution, checklist_extra=record["extra"],

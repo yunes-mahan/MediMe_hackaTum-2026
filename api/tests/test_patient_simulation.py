@@ -9,7 +9,7 @@ from app.graph.driver import get_neo4j_session
 from app.graph.seed.cases_loader import load_cases, load_tasks
 from app.main import app
 from app.routers import patient_session as router
-from app.schemas.patient_case import CaseChart, CaseFull, ChartItemOut, Specialty, TaskOut
+from app.schemas.patient_case import CaseChart, CaseFull, ChartItemOut, RecordOut, Specialty, TaskOut
 from app.schemas.user import UserOut
 from app.services.patient_prompt import build_patient_prompt
 
@@ -29,6 +29,7 @@ def full_case(case_id: str) -> CaseFull:
         patient_age=seed.patient.age, patient_sex=seed.patient.sex, languages=seed.languages,
         status="published", verified=True, student_task=seed.student_task, occupation=seed.patient.occupation,
         chart=[ChartItemOut(id=f"c{i}", **e.model_dump()) for i, e in enumerate(seed.chart)],
+        records=[RecordOut(**r.model_dump(exclude={"scan", "scan_credit"})) for r in seed.records],
         time_limit_minutes=seed.simulation.time_limit_minutes, patient=seed.patient, facts=seed.facts,
         solution=seed.solution,
         checklist=[*[i for k in seed.tasks for i in tasks[k].checklist], *seed.checklist_extra],
@@ -81,7 +82,7 @@ def client(monkeypatch):
     case = full_case("carter-thunderclap-headache")
     state = {"ended": False, "minted": None}
 
-    async def get_chart(_s, case_id, include_drafts=False):
+    async def get_chart(_s, case_id, include_drafts=False, include_after_call=False):
         return CaseChart(**case.model_dump(include=set(CaseChart.model_fields))) if case_id == case.id else None
 
     async def get_full(_s, case_id):
@@ -338,3 +339,15 @@ def test_insights_from_stored_feedback(client, monkeypatch):
     weak = {w["key"]: w for w in r["weaknesses"]}
     assert "empathy" in weak and weak["empathy"]["practise"]["case_id"] == "weber-depression"
     assert r["practice_count"] == 2 and r["practice_average"] == 4.0
+
+
+def test_patient_knows_the_past_but_not_todays_results():
+    case = full_case("okafor-epilepsy-medication")
+    case.records.append(RecordOut(id="today-ct", when="today", kind="imaging", title="CT today", content="SECRET RESULT",
+                                  after_call=True))
+    prompt = build_patient_prompt(case, session_language="en")
+    past = prompt[prompt.index("# Your medical past"):]
+    assert "5 months ago: Emergency department letter, first seizure" in past and "Tongue bitten" in past
+    assert "SECRET RESULT" not in prompt
+    assert "# Your medical past" not in build_patient_prompt(full_case("berger-brustenge"), session_language="en")
+

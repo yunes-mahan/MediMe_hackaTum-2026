@@ -12,6 +12,7 @@ class FindingOut(BaseModel):
     kind: str = Field(..., description="image or sound")
     title: str
     url: str
+    credit: str | None = Field(None, description="Source and licence of an openly licensed seed image")
 
 
 class RealtimeTokenResponse(BaseModel):

@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 settings = get_settings()
 
 app = FastAPI(
-    title="Patient Prep API",
+    title="MediMe API",
     description="Communication training with AI patients",
     version="0.1.0",
     lifespan=lifespan,

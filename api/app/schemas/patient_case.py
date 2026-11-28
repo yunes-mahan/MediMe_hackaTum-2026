@@ -84,7 +84,7 @@ FOLDER_DESCRIPTION = "Custom folder in the patient file; empty = the standard fo
 class ChartEntry(BaseModel):
     kind: ChartKind
     title: str = Field(..., max_length=150)
-    content: str = Field(..., max_length=4000)
+    content: str = Field(..., max_length=12000)
     folder: str | None = Field(None, max_length=60, description=FOLDER_DESCRIPTION)
 
 
@@ -148,11 +148,16 @@ class CaseRecord(BaseModel):
     when: str = Field(..., max_length=60, description="e.g. '6 months ago', 'March 2026'")
     kind: ChartKind
     title: str = Field(..., max_length=150)
-    content: str = Field(..., max_length=4000)
+    content: str = Field(..., max_length=12000)
     folder: str | None = Field(None, max_length=60, description=FOLDER_DESCRIPTION)
+    after_call: bool = Field(False, description="Results of this visit: shown only after the conversation")
+    patient_memory: str | None = Field(
+        None, max_length=800, description="What the patient remembers of this visit, in plain words (for the patient prompt)"
+    )
     scan: str | None = Field(
         None, pattern=r"^[a-z0-9-]{1,80}\.(png|jpg|webp)$", description="Seed only: file in seed/media/<case id>/"
     )
+    scan_credit: str | None = Field(None, max_length=300, description="Seed only: source and licence of the scan image")
 
 
 class FindingSeed(BaseModel):
@@ -162,6 +167,7 @@ class FindingSeed(BaseModel):
     kind: Literal["image", "sound"]
     title: str = Field(..., max_length=150)
     trigger: str = Field(..., max_length=300, description="When the patient shows it, e.g. 'the doctor asks to see the tongue'")
+    credit: str | None = Field(None, max_length=300, description="Source and licence, for openly licensed images")
     file: str = Field(..., pattern=r"^[a-z0-9-]{1,80}\.(png|jpg|webp|mp3|wav|ogg|m4a)$")
 
 
@@ -179,7 +185,7 @@ class CaseSeed(BaseModel):
     student_task: str = Field(..., max_length=800, description="What the student is asked to do (grader, tutor)")
     hint: str | None = Field(None, max_length=200, description="One line the student may show before the call")
     visit: VisitInfo = Field(default_factory=VisitInfo)
-    records: list[CaseRecord] = Field(default_factory=list, max_length=20)
+    records: list[CaseRecord] = Field(default_factory=list, max_length=40)
     findings: list[FindingSeed] = Field(default_factory=list, max_length=20)
     patient: PatientPersona
     languages: list[SpokenLanguage] = Field(..., min_length=1)
@@ -241,7 +247,10 @@ class RecordOut(BaseModel):
     title: str
     content: str
     folder: str | None = None
+    after_call: bool = False
+    patient_memory: str | None = None
     scan_url: str | None = Field(None, description="Read link to the scanned document, if there is one")
+    scan_credit: str | None = Field(None, description="Source and licence of the scan image")
 
 
 class CaseChart(CaseSummary):

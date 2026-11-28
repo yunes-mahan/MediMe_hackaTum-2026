@@ -199,7 +199,7 @@ function DocFields<T extends { kind: ChartItem["kind"]; title: string; content: 
       <textarea
         value={d.content}
         onChange={(e) => set({ ...d, content: e.target.value })}
-        maxLength={4000}
+        maxLength={12000}
         placeholder="Text"
         className={`${area} sm:col-span-2`}
       />
@@ -605,7 +605,7 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
     <div className="space-y-2">
       <ListEditor
         title="Earlier records"
-        help="For returning patients: earlier visits, letters, results. Each record can have a scan."
+        help="For returning patients: earlier visits, letters, results. Each record can have a scan. Results of this visit are shown only after the call."
         items={s.records}
         empty={{ id: "", when: "", kind: "letter" as ChartItem["kind"], title: "", content: "" }}
         save={(records) =>
@@ -613,11 +613,29 @@ function RecordsEditor({ c, s, save }: { c: CaseFull; s: CaseSeed; save: (patch:
             records: records.map((r, i, all) => (r.id ? r : { ...r, id: slug(r.title, all.filter((_, j) => j !== i).map((x) => x.id)) })),
           })
         }
-        summary={(r) => `${folderOf(r)} · ${r.when}: ${r.title}${scans.has(r.id) ? " (with scan)" : ""}`}
+        summary={(r) =>
+          `${r.after_call ? "After the call · " : ""}${folderOf(r)} · ${r.when}: ${r.title}${scans.has(r.id) ? " (with scan)" : ""}`
+        }
         render={(r, set) => (
           <div className="space-y-2">
             <input value={r.when} onChange={(e) => set({ ...r, when: e.target.value })} maxLength={60} placeholder="When, e.g. 6 months ago" className={input} />
             <DocFields d={r} set={set} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!r.after_call} onChange={(e) => set({ ...r, after_call: e.target.checked })} />
+              Result of this visit: the student sees it only after the call, the patient does not know it
+            </label>
+            {!r.after_call && (
+              <label className="block text-sm">
+                <span className="font-medium">What the patient remembers</span>
+                <textarea
+                  value={r.patient_memory ?? ""}
+                  onChange={(e) => set({ ...r, patient_memory: e.target.value.trim() ? e.target.value : null })}
+                  maxLength={800}
+                  placeholder="In plain words, e.g. 'Broke my left wrist in 2017, six weeks in a cast.' The patient talks about it when asked."
+                  className={`${area} mt-1`}
+                />
+              </label>
+            )}
             {!r.id && <p className="text-xs text-muted-foreground">Save first, then add a scan to this record.</p>}
           </div>
         )}

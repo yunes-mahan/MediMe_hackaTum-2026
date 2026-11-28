@@ -43,7 +43,7 @@ def client(monkeypatch):
     scenario = case.scenarios[0]
     fake = FakeClient()
 
-    async def get_chart(_s, case_id, include_drafts=False):
+    async def get_chart(_s, case_id, include_drafts=False, include_after_call=False):
         return SimpleNamespace(language=case.language, title=case.title) if case_id == case.id else None
 
     async def get_scenario(_s, case_id, scenario_id):

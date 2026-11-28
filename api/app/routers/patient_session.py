@@ -234,7 +234,8 @@ async def info(
     if found is None:
         raise _not_found()
     # Drafts too: a case unpublished after the call started still shows its chart to the owner.
-    chart = await case_repo.get_chart(session, found["case_id"], include_drafts=True)
+    # After the call, the results of the visit (after_call records) are part of the file.
+    chart = await case_repo.get_chart(session, found["case_id"], include_drafts=True, include_after_call=found["ended"])
     if chart is None:
         raise _not_found()
     return PatientSessionInfo(
@@ -316,7 +317,11 @@ async def realtime_token(
         voice=sim.voice,
         duration_minutes=found["duration_minutes"],
         findings={
-            f.id: FindingOut(kind=f.kind, title=f.title, url=case_media.read_link(m.url))
+            f.id: FindingOut(
+                kind=f.kind, title=f.title, url=case_media.read_link(m.url),
+                # Seed media keep their image credit in the description; admin descriptions are not shown.
+                credit=m.description if m.source == "seed" else None,
+            )
             for f, m in zip(findings, media)
         },
     )

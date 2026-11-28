@@ -1,6 +1,6 @@
 ## 1. Copy
 
-- [x] 1.1 Export HEAD of interview-prep into /Users/yu.mahan/patient-prep
+- [x] 1.1 Export HEAD of interview-prep into this repo
 - [x] 1.2 Remove infra/ and openspec/changes; keep openspec/specs
 - [x] 1.3 Confirm interview-prep git status is unchanged
 

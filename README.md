@@ -1,4 +1,4 @@
-# patient-prep
+# MediMe (patient-prep)
 
 Communication training for medical students: talk to AI patients by voice or
 text, as a doctor would, and get feedback. German and English.

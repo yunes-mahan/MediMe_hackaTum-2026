@@ -61,7 +61,7 @@ Seed 81, 768 x 768.
 
 > Modern editorial digital illustration, clean simple shapes, soft cel shading, subtle grain, muted warm palette, head and shoulders portrait, looking at the viewer, natural subtle expression, centered composition, solid pale slate blue grey background, no text, a 27-year-old German man, software developer, messy brown hair, light stubble, tired eyes, dark grey hoodie, looking slightly down and away, withdrawn
 
-### illustrations/consultation.webp
+### illustrations/consultation.webp (replaced by the MediMe brand image)
 
 Seed 27, 1344 x 768.
 
@@ -88,3 +88,27 @@ Admins replace them per patient under Manage → Patients → a patient →
   photo, seed 88. Photos of mouths came out unusable, so the tongue is drawn.
 - Sounds (Demir cough and breathing, Berger heart): synthesised with ffmpeg
   (`aevalsrc`), clearly artificial. Replace with real recordings.
+
+### patients/brandt-copd-smoker.webp
+
+Seed 82, 768 x 768.
+
+> Modern editorial digital illustration, clean simple shapes, soft cel shading, subtle grain, muted warm palette, head and shoulders portrait, looking at the viewer, natural subtle expression, centered composition, solid pale sky blue background, no text, a thin 59-year-old German man, bus mechanic, short grey hair, lined weathered face with a slightly ruddy complexion, grey stubble, navy work jacket over a checked shirt, gruff and tired, slightly irritated
+
+### patients/yilmaz-oral-thrush.webp
+
+Seed 92, 768 x 768.
+
+> Modern editorial digital illustration, clean simple shapes, soft cel shading, subtle grain, muted warm palette, head and shoulders portrait, looking at the viewer, natural subtle expression, centered composition, solid pale sky blue background, no text, a heavy-set 52-year-old Turkish-German man, long-haul truck driver, short dark hair greying at the temples, dark moustache and short beard, round face, dark blue fleece jacket over a t-shirt, friendly half smile hiding some nerves
+
+## Brand
+
+`brand/medime-hero.webp` (home page) and `brand/medime-mark.png` (logo, browser icon in `app/icon.png`) come from the
+user's image "MediMe Healthcare Consultation Branding.png"; the mark is cut out of it by colour.
+
+## Imported patients (Brandt, Yilmaz)
+
+Records, scans and examination photos of `brandt-copd-smoker` and `yilmaz-oral-thrush` come from the user's MediMe
+patient packages (P002, P001). Clinical photos from Wikimedia Commons carry their author and licence in the media
+description, shown under the image. Brandt's lung sound (`lungs.mp3`) is synthesized: quiet breath sounds, prolonged
+expiration, a faint expiratory wheeze and a few soft inspiratory crackles.

@@ -143,3 +143,18 @@ def test_records_with_scans_and_seed_media(with_session):
             await repo.delete_media(session, "okafor-epilepsy-medication", extra.id)
 
     with_session(body)
+
+
+def test_visit_results_after_call_and_patient_memory(with_session):
+    """Results of this visit only after the call; what the patient remembers goes to the prompt, never to the student."""
+    async def body(session):
+        await seed_all(session)
+        before = await repo.get_chart(session, "brandt-copd-smoker")
+        after = await repo.get_chart(session, "brandt-copd-smoker", include_after_call=True)
+        assert before.records and not any(r.after_call for r in before.records)
+        assert any(r.after_call for r in after.records) and len(after.records) > len(before.records)
+        assert all(r.patient_memory is None for r in after.records)
+        full = await repo.get_full(session, "brandt-copd-smoker")
+        assert any(r.patient_memory for r in full.records) and any(r.after_call for r in full.records)
+
+    with_session(body)

@@ -40,6 +40,7 @@ type Doc = {
   today: boolean;
   folder: string;
   scanUrl: string | null;
+  scanCredit: string | null;
 };
 
 const ALL = "__all";
@@ -54,22 +55,25 @@ export function FileExplorer({
   onClose,
   className,
   dark = false,
+  initialFolder,
 }: {
   c: CaseChart;
   onClose?: () => void;
   className?: string;
   /** Inside the call (dark screen). */
   dark?: boolean;
+  /** Folder to open first, if it has documents. */
+  initialFolder?: string;
 }) {
   const docs = useMemo<Doc[]>(
     () => [
       ...c.chart.map((d) => ({
         key: `today-${d.id}`, kind: d.kind, title: d.title, content: d.content, when: "Today", today: true,
-        folder: folderOf(d), scanUrl: null,
+        folder: folderOf(d), scanUrl: null, scanCredit: null,
       })),
       ...c.records.map((r) => ({
         key: `record-${r.id}`, kind: r.kind, title: r.title, content: r.content, when: r.when, today: false,
-        folder: folderOf(r), scanUrl: r.scan_url,
+        folder: folderOf(r), scanUrl: r.scan_url, scanCredit: r.scan_credit ?? null,
       })),
     ],
     [c],
@@ -79,7 +83,9 @@ export function FileExplorer({
     const custom = [...used].filter((f) => !(STANDARD_FOLDERS as readonly string[]).includes(f)).sort();
     return [...STANDARD_FOLDERS.filter((f) => used.has(f)), ...custom];
   }, [docs]);
-  const [folder, setFolder] = useState<string>(ALL);
+  const [folder, setFolder] = useState<string>(() =>
+    initialFolder && docs.some((d) => d.folder === initialFolder) ? initialFolder : ALL,
+  );
   const [open, setOpen] = useState<Doc | null>(null);
   const [zoom, setZoom] = useState(false);
   const shown = docs.filter((d) => folder === ALL || (folder === TODAY ? d.today : d.folder === folder));
@@ -169,7 +175,12 @@ export function FileExplorer({
                 {KIND[open.kind].label} · {open.when} · {open.folder}
               </p>
               <h3 className="mt-1 text-lg font-semibold">{open.title}</h3>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{open.content}</p>
+              {/^-{6,}\s*$/m.test(open.content) ? (
+                // Laid-out report with tables (imported records): keep the columns.
+                <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed">{open.content}</pre>
+              ) : (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{open.content}</p>
+              )}
               {open.scanUrl && (
                 <button type="button" onClick={() => setZoom(true)} className="mt-4 block w-full overflow-hidden rounded-lg border bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element -- signed link to a local file */}
@@ -177,6 +188,7 @@ export function FileExplorer({
                   <span className="block bg-black/60 py-1 text-center text-xs text-white">Open the scan full size</span>
                 </button>
               )}
+              {open.scanCredit && <p className={cn("mt-1 text-[11px]", muted)}>{open.scanCredit}</p>}
             </article>
           ) : (
             <p className={cn("grid h-full place-items-center text-sm", muted)}>Choose a document to read it.</p>

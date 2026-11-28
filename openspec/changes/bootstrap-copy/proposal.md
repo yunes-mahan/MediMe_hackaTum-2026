@@ -7,8 +7,8 @@ saves weeks; the original project must stay untouched.
 
 ## What Changes
 
-- Copy the committed files of `/Users/yu.mahan/dev/interview-prep` (HEAD) into
-  `/Users/yu.mahan/patient-prep`. No `.git` history, no `.env`, no secrets, no
+- Copy the committed files of the interview-prep repo (HEAD) into
+  this repo. No `.git` history, no `.env`, no secrets, no
   `node_modules`, no `CLAUDE.md`.
 - Leave out `infra/` (Terraform for Azure) and the interview app's OpenSpec
   changes (in progress and archived). Its main specs stay as the baseline that

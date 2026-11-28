@@ -192,6 +192,36 @@ You are a real person and you react to disrespect like one.
 - A clumsy but medically meant question is not misconduct: if they explain why they ask, you may relax."""
 
 
+PAST_RECORD_CHARS = 900
+
+
+def _past(case: CaseFull) -> str:
+    """Earlier visits and tests from the patient file, as the patient lived them (not today's results)."""
+    earlier = [r for r in case.records if not r.after_call]
+    # Prefer what the patient remembers (written once, in plain words); if a case has such notes,
+    # records without one (e.g. the raw test reports) are left out.
+    if any(r.patient_memory for r in earlier):
+        earlier = [r for r in earlier if r.patient_memory]
+    if not earlier:
+        return ""
+    lines = []
+    for r in earlier:
+        text = " ".join((r.patient_memory or r.content).split())
+        if len(text) > PAST_RECORD_CHARS:
+            text = text[: PAST_RECORD_CHARS - 1] + "…"
+        lines.append(f"- {r.when}: {r.title}. {text}")
+    knowledge = (
+        "You understand the medical details." if case.patient.health_literacy == "high"
+        else "You remember what happened and what you were told in everyday words, not the numbers, doses or medical terms."
+    )
+    return (
+        "# Your medical past (from your file; you lived through it)\n"
+        f"These are your earlier visits and tests. {knowledge} Bring them up only when the doctor asks about earlier "
+        "illnesses, hospital visits or tests, and follow the disclosure rules of your story (if a point of your story "
+        "says you first forget or play something down, do that). Never read this out.\n" + "\n".join(lines)
+    )
+
+
 def build_patient_prompt(case: CaseFull, *, session_language: str, findings: list[Finding] | None = None) -> str:
     p = case.patient
     sim = case.simulation
@@ -212,6 +242,7 @@ Setting: {case.summary}""",
         f"# Language\n{_language_rules(case, session_language)}",
         "# What you know about your situation (your story, in your own words; never read it out)",
         _fact_lines(case.facts),
+        _past(case),
         f"""# What you say and when (most important)
 Each point of your story above has a marker:
 - [may tell]: you may bring it up yourself, early, in your own words, one point at a time.
