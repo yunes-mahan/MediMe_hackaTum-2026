@@ -97,7 +97,7 @@ come from the OpenAI API.
 
 From the home page to the live call and progress; each slide shows for a few seconds, then the next one.
 
-<img src="docs/images/medime-slideshow.gif" alt="Slideshow of MediMe: 1 Home, 2 Patients, 3 Patient details, 4 Patient file with the 2022 chest X-ray, 5 Waiting room, 6 Live call with Thomas Brandt as a 3D avatar, 7 Progress" width="800">
+<img src="docs/images/medime-slideshow.gif" alt="Slideshow of MediMe: 1 Home, 2 Patients, 3 Patient details, 4 Patient file with the 2022 chest X-ray, 5 Waiting room, 6 Live call with Thomas Brandt as a 3D avatar, 7 Progress, 8 Tips" width="800">
 
 1. **Home**: next patients, patients done, average score, what to work on next, recent conversations
 2. **Patients**: filter by specialty and conversation type, difficulty, spoken languages, scores, add a patient, random patient
@@ -106,6 +106,7 @@ From the home page to the live call and progress; each slide shows for a few sec
 5. **Waiting room**: camera mirror and microphone test, record the call as video or audio, notes from the last visit
 6. **Live call**: 3D avatar with lip sync, moods and gestures, sticky notes to tick off, the patient file one click away, recording
 7. **Progress**: score over time, key facts found, patients done, what to work on next with a patient to practise it
+8. **Tips**: communication skills videos from universities and medical educators; admins upload a video or add a YouTube link
 
 ## Run it
 
