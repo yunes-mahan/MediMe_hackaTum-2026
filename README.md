@@ -16,15 +16,25 @@ only the AI models come from the OpenAI API.
 
 ## Patient personalities
 
-Five patients, five very different conversations.
+Six patients, six very different conversations.
 
 | Patient | Personality | Video |
 | --- | --- | --- |
-| **Thomas Brandt**, 59, bus mechanic | Sarcastic and joking, plays the expert ("ChatGPT says it's a chest infection"), defensive about smoking. Underneath he is afraid it is lung cancer, like his father's. | <!-- VIDEO: drag the video file here on GitHub, or paste its link --> _Video coming soon_ |
+| **Thomas Brandt**, 59, bus mechanic | Sarcastic and joking, plays the expert ("ChatGPT says it's a chest infection"), defensive about smoking. Underneath he is afraid it is lung cancer, like his father's. | [![Thomas Brandt video](https://img.youtube.com/vi/AYysZ2tt9k8/mqdefault.jpg)](https://www.youtube.com/watch?v=AYysZ2tt9k8)<br>[Feedback below](#example-feedback-thomas-brandt) |
 | **Mehmet Yilmaz**, 52, truck driver | Friendly, jokes to cover his nerves, "never sick". Keeps quiet about falling asleep at the wheel and fears for his licence. | <!-- VIDEO --> _Video coming soon_ |
 | **Dieter Krause**, 52, bus driver | Expects a sermon and pushes back. Opens up when you ask instead of lecture (motivational interviewing). | <!-- VIDEO --> _Video coming soon_ |
 | **Emily Carter**, 34, marketing manager on a trip | In severe pain and frightened, speaks English only. Needs calm, quick and clear questions. | <!-- VIDEO --> _Video coming soon_ |
-| **Jonas Weber**, 27, student | Low and ashamed, seems dismissive at first. Only opens up when the interest feels genuine. | <!-- VIDEO --> _Video coming soon_ |
+| **Jonas Weber**, 27, student | Low and ashamed, seems dismissive at first. Only opens up when the interest feels genuine. | [![Jonas Weber video](https://img.youtube.com/vi/x5BZSwy_1fY/mqdefault.jpg)](https://www.youtube.com/watch?v=x5BZSwy_1fY) |
+| **Aylin Demir**, 31, shop assistant, with her daughter **Lina** (6 months) | Very worried mother with basic English; short sentences, slips into Turkish when stressed. Lina's "cold" is severe RSV bronchiolitis, and the murmur and poor weight gain point to a heart defect (VSD). | [![Aylin and Lina Demir video](https://img.youtube.com/vi/kT_CzdMKluM/mqdefault.jpg)](https://www.youtube.com/watch?v=kT_CzdMKluM) |
+
+### Example feedback: Thomas Brandt
+
+After the conversation in the video above, held by the medical doctor Farzarm, MediMe scored it 72 ("Geschafft", passed:
+checklist 57, key facts 88). The feedback names what went well, what to do next time (for example, ask
+sensitively about lung-cancer warning signs and summarise at the end) and checks each checklist item with a quote
+from the conversation.
+
+<img src="docs/images/brandt-feedback-doctor.png" alt="MediMe feedback for Thomas Brandt: score 72, what went well, next time, checklist" width="700">
 
 ## Run it
 
