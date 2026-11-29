@@ -176,3 +176,77 @@ podman compose exec api python scripts/demo_data.py --remove     # delete it aga
 - `web/`: Next.js frontend
 - `openspec/`: planned and finished changes
 - `docs/`: notes
+
+## The whole picture
+
+Everything in one chart: how patients get into MediMe, what a student does before, during and after the call,
+and where each AI model comes in.
+
+```mermaid
+flowchart TB
+    %% ---------- Content ----------
+    subgraph CONTENT["🛠️ Content: admins and setup"]
+        direction TB
+        PKG["Patient packages<br>(letters, labs, scans)"] --> IMP["Importer<br>PDF reports, image dates,<br>lung and heart sounds"]
+        IMP --> SEED["Seed cases<br>(JSON + media)"]
+        ADD["Add a patient<br>from text, voice, file<br>or web search"] --> DRAFT["Draft patient<br>🤖 extraction model"]
+        DRAFT --> CHECK{"Admin checks<br>the draft"}
+        EDIT["Patient editor<br>personality, voice, accent, languages,<br>facts + disclosure rules, records,<br>solution, checklist, 3D avatar"]
+        VID["Tips<br>upload a video or<br>add a YouTube link"]
+    end
+
+    SEED -->|setup| GRAPH
+    CHECK -->|publish| GRAPH
+    EDIT --> GRAPH
+    VID --> GRAPH
+
+    GRAPH[("🕸️ Neo4j knowledge graph<br>specialties · patients · communication tasks<br>facts with disclosure rules · records and files<br>hidden solution · weighted checklist<br>users · sessions · feedback")]
+
+    %% ---------- Before the call ----------
+    subgraph BEFORE["📋 Before the call: student"]
+        direction TB
+        HOME["Home<br>next patients, progress"] --> LIST["Patients<br>filter by specialty and<br>conversation, or random"]
+        LIST --> CHART["Patient details<br>appointment slip, hint,<br>patient file in folders:<br>letters, labs, X-ray, CT, ECG"]
+        CHART --> PRAC["Practise first<br>single moments,<br>answer by text or voice<br>🤖 short feedback"]
+        CHART --> WAIT["Waiting room<br>camera and microphone test,<br>record video or audio,<br>notes from the last visit"]
+    end
+
+    GRAPH -->|chart without<br>the solution| CHART
+
+    %% ---------- The call ----------
+    subgraph CALL["📞 Live call"]
+        direction TB
+        PROMPT["Patient prompt, built once<br>personality, medical past,<br>facts + disclosure rules<br>(never the solution)"] --> RT["🤖 OpenAI Realtime<br>patient voice over WebRTC"]
+        RT <-->|live voice| STU(("🧑‍⚕️ Student"))
+        RT -->|each answer| BL["🤖 Body-language model<br>mood, gesture, face"]
+        BL --> AV["3D avatar<br>TalkingHead / three.js<br>lip sync from the audio"]
+        RT --> FIND["Findings on request<br>images, lung and heart sounds"]
+        STU --> TOOLS["Sticky notes · patient file ·<br>recording in the browser"]
+        RT --> TR["🤖 Transcript<br>both sides"]
+    end
+
+    WAIT --> PROMPT
+    GRAPH -->|read once,<br>no lookups during the call| PROMPT
+
+    %% ---------- After the call ----------
+    subgraph AFTER["📊 After the call"]
+        direction TB
+        GRADE["🤖 Grader<br>every key fact and checklist item<br>rated with a quote as evidence"] --> SCORE["Score in code<br>50 % key facts + 50 % checklist<br>not applicable items skipped"]
+        SCORE --> FB["Feedback<br>what went well,<br>3 things to improve,<br>clinical first"]
+        SCORE -->|70 or more| DONE["✅ Patient done<br>saved in the graph"]
+        FB --> PROG["Progress<br>score over time,<br>skill to work on next,<br>a patient to practise it"]
+        FB --> HIST["History<br>recording, transcript,<br>visit results unlocked"]
+        HIST --> SHARE["Share with a tutor<br>for feedback or as an exam"]
+        SHARE --> REV["Tutor reviews<br>🔔 notification to the student"]
+    end
+
+    TR --> GRADE
+    GRAPH -->|hidden solution<br>+ checklist| GRADE
+
+    %% ---------- Running it ----------
+    AFTER ~~~ RUN
+    subgraph RUN["🐳 Runs locally with Podman"]
+        direction LR
+        C1["neo4j"] ~~~ C2["setup"] ~~~ C3["api<br>FastAPI"] ~~~ C4["web<br>Next.js"]
+    end
+```
