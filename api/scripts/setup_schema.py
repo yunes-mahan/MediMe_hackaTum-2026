@@ -82,6 +82,20 @@ RETURN count(u) AS n
 """
 
 
+# Tip videos from YouTube, oldest first (the Tips page lists the newest first).
+TIP_VIDEOS = [
+    ("S4wWClQhZaA", "Communication Skills: A Patient-Centered Approach",
+     "Western Michigan University Homer Stryker M.D. School of Medicine"),
+    ("OnaVsSGD7n4", "Strategies for Better Doctor-Patient Communication", "Chapman University"),
+    ("BZfOYvPmcjo", "Clinical communication skills: communication with child patients (version 1)",
+     "University of Nottingham"),
+    ("I7QiPXqL9pY", "Clinical communication skills: communication with child patients (version 2)",
+     "University of Nottingham"),
+    ("Cg4BbnkBavQ", "Clinical communication skills: verbal communication", "University of Nottingham"),
+    ("XhOXzf3CrEU", "Communication Skills in Clinical Practice, Part 2: Dealing with Feelings (Dr Robert Buckman)",
+     "HEAT Inc., Health Education & Training"),
+]
+
 async def remove_interview_data(session) -> int:
     """Drops what the interview app left; returns how many nodes went."""
     for name in OLD_CONSTRAINTS:
@@ -131,13 +145,13 @@ async def main(reset_cases: bool = False) -> None:
         if retired and retired["n"]:
             print("development user retired")
 
-        # An example tip video (YouTube), added once; admins may remove it or feature another.
-        if await videos_repo.ensure_youtube_seed(
-            session, video_id="seed-youtube-S4wWClQhZaA", youtube_id="S4wWClQhZaA",
-            title="Communication Skills: A Patient-Centered Approach",
-            description="Western Michigan University Homer Stryker M.D. School of Medicine (YouTube)",
-        ):
-            print("example tip video added")
+        # Tip videos (YouTube), each added once; admins may remove them or feature another.
+        for youtube_id, title, source in TIP_VIDEOS:
+            if await videos_repo.ensure_youtube_seed(
+                session, video_id=f"seed-youtube-{youtube_id}", youtube_id=youtube_id,
+                title=title, description=f"{source} (YouTube)",
+            ):
+                print(f"tip video added: {title}")
 
         counts = await seed_all(session, force_cases=reset_cases)
         print(
