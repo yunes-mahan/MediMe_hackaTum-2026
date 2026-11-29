@@ -29,7 +29,7 @@ Six patients, six very different conversations.
 
 ### Example feedback: Thomas Brandt
 
-After the conversation in the video above, held by a medical doctor, MediMe scored it 72 ("Geschafft", passed:
+After the conversation in the video above, held by the medical doctor Farzarm, MediMe scored it 72 ("Geschafft", passed:
 checklist 57, key facts 88). The feedback names what went well, what to do next time (for example, ask
 sensitively about lung-cancer warning signs and summarise at the end) and checks each checklist item with a quote
 from the conversation.
