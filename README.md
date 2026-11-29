@@ -250,3 +250,7 @@ flowchart TB
         C1["neo4j"] ~~~ C2["setup"] ~~~ C3["api<br>FastAPI"] ~~~ C4["web<br>Next.js"]
     end
 ```
+
+## Presentation
+
+The slides from our HackaTUM pitch: [presentation/MediMe_Camera_Ready.pptx](presentation/MediMe_Camera_Ready.pptx)
