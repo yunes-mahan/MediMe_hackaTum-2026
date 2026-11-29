@@ -15,7 +15,7 @@ hides things until you ask the right question and remembers their own medical pa
 > key facts 88, checklist 57. Farzarm rated the app **9 out of 10**, was really happy with the feedback and
 > said they **learned a lot** from it.
 
-[![Thomas Brandt: consultation by a medical student](https://img.youtube.com/vi/AYysZ2tt9k8/maxresdefault.jpg)](https://www.youtube.com/watch?v=AYysZ2tt9k8)
+[![Thomas Brandt: consultation by a medical student](docs/images/video-brandt.jpg)](https://www.youtube.com/watch?v=AYysZ2tt9k8)
 
 **Thomas Brandt**, 59, bus mechanic. Sarcastic and joking, plays the expert ("ChatGPT says it's a chest
 infection") and is defensive about smoking. Underneath he is afraid it is lung cancer, like his father's.
@@ -30,14 +30,14 @@ the conversation as evidence.
 
 ### Jonas Weber, 27: depression
 
-[![Jonas Weber: a patient with depression](https://img.youtube.com/vi/x5BZSwy_1fY/maxresdefault.jpg)](https://www.youtube.com/watch?v=x5BZSwy_1fY)
+[![Jonas Weber: a patient with depression](docs/images/video-weber.jpg)](https://www.youtube.com/watch?v=x5BZSwy_1fY)
 
 **Low and ashamed, seems dismissive at first.** He only opens up when the interest feels genuine. Rushing or
 reading out a checklist makes him close down.
 
 ### Aylin Demir, 31, and her daughter Lina (6 months): a worried mother
 
-[![Aylin and Lina Demir: a worried mother](https://img.youtube.com/vi/kT_CzdMKluM/maxresdefault.jpg)](https://www.youtube.com/watch?v=kT_CzdMKluM)
+[![Aylin and Lina Demir: a worried mother](docs/images/video-demir.jpg)](https://www.youtube.com/watch?v=kT_CzdMKluM)
 
 **A very worried mother with basic English.** She speaks in short sentences and slips into Turkish when
 stressed. Lina's "cold" is severe RSV bronchiolitis, and the murmur and poor weight gain point to a heart defect
@@ -92,6 +92,20 @@ gpt-4o-transcribe, gpt-4o-mini · TalkingHead (three.js) · Podman containers.
 
 All patients are fictional. Everything runs locally (Neo4j, API and web in containers); only the AI models
 come from the OpenAI API.
+
+## A tour of the app
+
+From the home page to the live call and progress; each slide shows for a few seconds, then the next one.
+
+<img src="docs/images/medime-slideshow.gif" alt="Slideshow of MediMe: 1 Home, 2 Patients, 3 Patient details, 4 Patient file with the 2022 chest X-ray, 5 Waiting room, 6 Live call with Thomas Brandt as a 3D avatar, 7 Progress" width="800">
+
+1. **Home**: next patients, patients done, average score, what to work on next, recent conversations
+2. **Patients**: filter by specialty and conversation type, difficulty, spoken languages, scores, add a patient, random patient
+3. **Patient details**: appointment slip, hidden hint, patient file in folders (letters, labs, imaging, ECG), call in English or German
+4. **Patient file**: real X-ray images with zoom and the PDF report; practise single moments by text or voice before the call
+5. **Waiting room**: camera mirror and microphone test, record the call as video or audio, notes from the last visit
+6. **Live call**: 3D avatar with lip sync, moods and gestures, sticky notes to tick off, the patient file one click away, recording
+7. **Progress**: score over time, key facts found, patients done, what to work on next with a patient to practise it
 
 ## Run it
 
