@@ -1,40 +1,97 @@
 # MediMe
 
-Communication training for medical students: talk to AI patients by video call,
-as a doctor would, and get feedback. Built at HackaTUM 2026.
+**Talk to AI patients like a real doctor, by voice, and get feedback like an OSCE examiner would give.**
+Built at HackaTUM 2026.
 
-- Read the patient file before the call (appointment slip, earlier letters, scans).
-- Talk to the patient by voice. They answer in character, show findings when
-  you ask ("can I see your tongue?") and only tell some things once they trust you.
-- Get feedback against the case's checklist and solution. A score of 70 or more
-  marks the patient as done. Progress shows how you improve over time.
-- Practise single moments, share a conversation with a tutor for feedback or as
-  an exam, watch tip videos.
+Medical students learn a lot of medicine but get little practice talking to patients. Training with actors is
+expensive and rare. MediMe gives every student a patient who is available any time, has a real personality,
+hides things until you ask the right question and remembers their own medical past.
 
-All patients are fictional. Runs fully local (Neo4j, API and web in containers);
-only the AI models come from the OpenAI API.
+## Tested by a medical student
 
-## Patient personalities
+> ### ⭐ 9 / 10: passed with a score of 72
+>
+> Farzarm, a medical student, ran a full consultation with Thomas Brandt. MediMe graded it **72 (passed)**:
+> key facts 88, checklist 57. Farzarm rated the app **9 out of 10**, was really happy with the feedback and
+> said they **learned a lot** from it.
 
-Six patients, six very different conversations.
+[![Thomas Brandt: consultation by a medical student](https://img.youtube.com/vi/AYysZ2tt9k8/maxresdefault.jpg)](https://www.youtube.com/watch?v=AYysZ2tt9k8)
 
-| Patient | Personality | Video |
-| --- | --- | --- |
-| **Thomas Brandt**, 59, bus mechanic | Sarcastic and joking, plays the expert ("ChatGPT says it's a chest infection"), defensive about smoking. Underneath he is afraid it is lung cancer, like his father's. | [![Thomas Brandt video](https://img.youtube.com/vi/AYysZ2tt9k8/mqdefault.jpg)](https://www.youtube.com/watch?v=AYysZ2tt9k8)<br>[Feedback below](#example-feedback-thomas-brandt) |
-| **Mehmet Yilmaz**, 52, truck driver | Friendly, jokes to cover his nerves, "never sick". Keeps quiet about falling asleep at the wheel and fears for his licence. | <!-- VIDEO --> _Video coming soon_ |
-| **Dieter Krause**, 52, bus driver | Expects a sermon and pushes back. Opens up when you ask instead of lecture (motivational interviewing). | <!-- VIDEO --> _Video coming soon_ |
-| **Emily Carter**, 34, marketing manager on a trip | In severe pain and frightened, speaks English only. Needs calm, quick and clear questions. | <!-- VIDEO --> _Video coming soon_ |
-| **Jonas Weber**, 27, student | Low and ashamed, seems dismissive at first. Only opens up when the interest feels genuine. | [![Jonas Weber video](https://img.youtube.com/vi/x5BZSwy_1fY/mqdefault.jpg)](https://www.youtube.com/watch?v=x5BZSwy_1fY) |
-| **Aylin Demir**, 31, shop assistant, with her daughter **Lina** (6 months) | Very worried mother with basic English; short sentences, slips into Turkish when stressed. Lina's "cold" is severe RSV bronchiolitis, and the murmur and poor weight gain point to a heart defect (VSD). | [![Aylin and Lina Demir video](https://img.youtube.com/vi/kT_CzdMKluM/mqdefault.jpg)](https://www.youtube.com/watch?v=kT_CzdMKluM) |
+**Thomas Brandt**, 59, bus mechanic. Sarcastic and joking, plays the expert ("ChatGPT says it's a chest
+infection") and is defensive about smoking. Underneath he is afraid it is lung cancer, like his father's.
 
-### Example feedback: Thomas Brandt
+**The feedback from that call.** It names what went well and what to do next time (for example, ask sensitively
+about lung-cancer warning signs and summarise at the end), and checks every checklist item with a quote from
+the conversation as evidence.
 
-After the conversation in the video above, held by the medical doctor Farzarm, MediMe scored it 72 ("Geschafft", passed:
-checklist 57, key facts 88). The feedback names what went well, what to do next time (for example, ask
-sensitively about lung-cancer warning signs and summarise at the end) and checks each checklist item with a quote
-from the conversation.
+<img src="docs/images/brandt-feedback-doctor.png" alt="MediMe feedback for Thomas Brandt: score 72, what went well, next time, checklist" width="800">
 
-<img src="docs/images/brandt-feedback-doctor.png" alt="MediMe feedback for Thomas Brandt: score 72, what went well, next time, checklist" width="700">
+## More patients, very different conversations
+
+### Jonas Weber, 27: depression
+
+[![Jonas Weber: a patient with depression](https://img.youtube.com/vi/x5BZSwy_1fY/maxresdefault.jpg)](https://www.youtube.com/watch?v=x5BZSwy_1fY)
+
+**Low and ashamed, seems dismissive at first.** He only opens up when the interest feels genuine. Rushing or
+reading out a checklist makes him close down.
+
+### Aylin Demir, 31, and her daughter Lina (6 months): a worried mother
+
+[![Aylin and Lina Demir: a worried mother](https://img.youtube.com/vi/kT_CzdMKluM/maxresdefault.jpg)](https://www.youtube.com/watch?v=kT_CzdMKluM)
+
+**A very worried mother with basic English.** She speaks in short sentences and slips into Turkish when
+stressed. Lina's "cold" is severe RSV bronchiolitis, and the murmur and poor weight gain point to a heart defect
+(VSD). In the call you can listen to Lina's lungs and heart.
+
+## What it does
+
+- **Read the patient file before the call**, like a real doctor: appointment slip, earlier letters, lab results,
+  X-rays, CT scans and ECGs as real PDFs and images.
+- **Talk to the patient by voice** in a live call. They answer in character, with their own accent, mood and
+  language level, and show findings when you ask ("can I see your tongue?", "let me listen to your chest").
+- **Patients keep secrets.** Every fact has a rule: told freely, only when asked, or only after trust. A patient
+  who tells everything in the first minute teaches nothing.
+- **A 3D avatar** (Thomas Brandt) whose lips follow his voice and whose face and hands show his mood: angry,
+  shy, worried, relieved.
+- **Clinical feedback** after the call: key facts found, Calgary-Cambridge checklist covered, the three most
+  important things to improve. A score of 70 or more marks the patient as done.
+- **Progress, practice and sharing**: see how your skills improve, practise single moments, share a call with a
+  tutor for feedback or as an exam.
+
+Ten fictional patients across internal medicine, paediatrics, psychiatry, neurology, surgery, gynaecology, emergency medicine and
+general practice.
+
+## How it works
+
+```mermaid
+flowchart LR
+    G[(Neo4j<br>patient graph)] -->|once, before the call| P[Patient prompt<br>personality, facts,<br>disclosure rules]
+    P --> V[OpenAI Realtime<br>voice over WebRTC]
+    V <-->|live voice| S((Student))
+    V -->|each answer| B[Body-language model<br>mood, gesture, face]
+    B --> A[3D avatar<br>TalkingHead / three.js]
+    V -->|transcript| F[Grading model<br>solution + checklist]
+    G -.->|hidden solution| F
+    F --> R[Score and feedback]
+```
+
+- **The patient is a knowledge graph.** Personality, languages, medical history, documents and facts with
+  disclosure rules live in Neo4j. Before the call the graph becomes the patient prompt, so there are no lookups
+  and no lag during the conversation.
+- **Three models, three jobs.** One model talks, a small fast model picks the body language in parallel (so the
+  voice is never delayed), and a separate grader scores the call. The voice model never sees the solution.
+- **Lip sync in the browser.** The avatar's mouth is driven by analysing the live audio stream; no game engine,
+  no video rendering.
+- **Score computed in code.** The grader rates each checklist item and key fact with a quote as evidence; the
+  score is calculated from those ratings, and items that do not apply to the case do not count against you.
+- **Real-looking patient files.** An importer turns case packages into patients: it renders PDF reports, fixes
+  dates on images and generates synthetic lung and heart sounds.
+
+**Stack:** Next.js 16, TypeScript, Tailwind, shadcn/ui · FastAPI (Python 3.12) · Neo4j · OpenAI Realtime API,
+gpt-4o-transcribe, gpt-4o-mini · TalkingHead (three.js) · Podman containers.
+
+All patients are fictional. Everything runs locally (Neo4j, API and web in containers); only the AI models
+come from the OpenAI API.
 
 ## Run it
 
